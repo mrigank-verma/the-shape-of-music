@@ -3,12 +3,10 @@
 {
 const KEY = 'shape-guide', panels = []; let on = true; try { on = localStorage.getItem(KEY) !== 'off'; } catch {}
 // Joins a score panel, so both get the same performer and the same clock. seek(t): someone asked to jump there.
-// play: the page's own play button, repeated here so it is always in view.
-globalThis.withGuide = function (score, box, button, seek, play) {
+globalThis.withGuide = function (score, box, button, seek) {
   const me = { piece: null, list: null, t: 0, now: -1, via: null, back: null };
   box.innerHTML = '<div class="in"><button type="button" aria-label="Previous Note">‹</button><p></p><span></span><button type="button" aria-label="Next Note">›</button></div>';
   const [prev, next] = box.querySelectorAll('button'), text = box.querySelector('p'), count = box.querySelector('span');
-  if (play) { const b = document.createElement('button'), same = () => { b.textContent = play.textContent; }; b.type = 'button'; b.className = 'go'; b.onclick = () => play.click(); same(); new MutationObserver(same).observe(play, { childList: true, characterData: true, subtree: true }); prev.before(b); }
   me.draw = () => {
     box.hidden = !on || !me.list; button.hidden = !me.list; button.setAttribute('aria-pressed', on); if (box.hidden) return;
     let i = 0; while (i + 1 < me.list.length && me.list[i + 1][0] <= me.t + .05) i++;

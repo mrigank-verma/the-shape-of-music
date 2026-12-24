@@ -281,7 +281,7 @@ async function start() {
 function advance() { pos = solo.now(); show(); shift(); dirty = true; if (solo.quiet()) { pos = cur.len; show(); halt(); } }
 function shift() { if (span && (pos < range[0] || (pos >= range[1] && range[1] < cur.len - .01))) build(false); }
 const leap = t => { const was = solo.on; halt(); pos = clamp(t, 0, cur.len); show(); shift(); dirty = true; if (was) start(); };
-const score = withGuide(scorePanel($('score'), $('scoreOn'), leap), $('guide'), $('guideOn'), leap, $('play'));
+const score = withGuide(scorePanel($('score'), $('scoreOn'), leap), $('guide'), $('guideOn'), leap);
 // a visitor's performance has no score timing of its own: line it up with the piece's first performer and borrow theirs
 function follow() {
   const r = ROSTER[cur.id]; if (!r) { score.show(null); return; }
@@ -409,19 +409,27 @@ addEventListener('dragover', e => { e.preventDefault(); own.classList.add('over'
 addEventListener('dragleave', () => own.classList.remove('over'));
 addEventListener('drop', e => { e.preventDefault(); own.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) $('solo').hidden ? Shape.compareFile(f) : open(f); });
 
-const byHash = () => pieces.find(p => '#' + p.id === location.hash);
+// the address: #piece or #compare, and after a ? who plays and from when (see mini.js)
+const address = () => { const [id, q] = location.hash.slice(1).split('?'); return [id, new URLSearchParams(q || '')]; };
+const byHash = () => pieces.find(p => p.id === address()[0]);
+async function visit(p, q) {
+  const who = q.get('who'), t = +q.get('t'); if (p !== cur || !p.notes) await go(p); if (cur.id !== p.id) return;
+  if (q.size ?? [...q].length) history.replaceState(null, '', '#' + p.id);
+  if (who && who !== cur.perf && ROSTER[p.id].list.some(x => x[0] === who)) { $('who').value = who; await perform(who); }
+  if (t > 0 && cur.id === p.id && t < cur.len) leap(t);
+}
 function mode() {
-  const both = location.hash === '#compare', was = $('solo').hidden;
+  const [id, q] = address(), both = id === 'compare', was = $('solo').hidden;
   $('solo').hidden = both; $('cmp').hidden = !both;
   for (const [id, on] of [['toSolo', !both], ['toCmp', both]]) $(id).setAttribute('aria-pressed', on);
-  if (both) { halt(); Shape.openCompare(); } else { Shape.closeCompare(); if (was) fit(); }
+  if (both) { halt(); Shape.openCompare(q); if (q.get('p')) history.replaceState(null, '', '#compare'); } else { Shape.closeCompare(); if (was) fit(); }
 }
 $('toCmp').onclick = () => { history.replaceState(null, '', '#compare'); mode(); };
 $('toSolo').onclick = () => { history.replaceState(null, '', cur.id ? '#' + cur.id : location.pathname + location.search); mode(); };
 globalThis.Shape = { watch: (piece, time) => watchers.push([piece, time]), state: () => ({ cur, pos, on: solo.on }), leap, perform, barAt: t => score.bar(t), hop: t => { if (solo.hop(t)) { pos = t; show(); shift(); dirty = true; } else leap(t); }, tune: (r, h) => { const was = solo.on; halt(); solo.tune(r, h); if (was) start(); }, thumb, kinds, soloId: () => cur.id, soloAdded: list => { added = list; if (String(cur.perf).startsWith('add-') && !added.some(p => p.id === cur.perf)) go(pieces.find(p => p.id === cur.id)); else whoList(); }, still, $, T, W, D, H, LO, HI, clamp, mmss, pitchName, decode, finish, surface, line, free, axes, aim, place, player, read, group, CAMS };
-addEventListener('hashchange', () => { const p = byHash(); if (p && p !== cur) go(p); mode(); });
+addEventListener('hashchange', () => { const p = byHash(), q = address()[1]; if (p && (p.id !== cur.id || q.get('who') || q.get('t'))) visit(p, q); mode(); });
 pieces.forEach(card); const stageSize = new ResizeObserver(fit); stageSize.observe($('stage')); fit();
-cur = byHash() || pieces.find(p => p.id === 'funeral-march'); go(cur); requestAnimationFrame(frame);
+cur = byHash() || pieces.find(p => p.id === 'funeral-march'); visit(cur, byHash() ? address()[1] : new URLSearchParams()); requestAnimationFrame(frame);
 // ---- finding a piece ----
 const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f’'.]/g, '').replace(/[^a-z0-9]+/gi, ' ').toLowerCase().trim();
 const count = {}; for (const p of pieces) { count[p.by] = (count[p.by] || 0) + 1; p.words = ' ' + plain(`${p.title} ${p.by} ${p.aka}`); p.folk = ROSTER[p.id].list.map(q => [' ' + plain(q[1]), q]); }

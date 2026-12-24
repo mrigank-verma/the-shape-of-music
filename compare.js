@@ -247,10 +247,15 @@ view.onpointermove = e => { if (!drag) return; const dx = e.clientX - drag[0], d
 view.onpointerup = view.onpointercancel = () => { drag = null; };
 view.onkeydown = e => { const k = { ArrowLeft: [-.1, 0], ArrowRight: [.1, 0], ArrowUp: [0, .08], ArrowDown: [0, -.08] }[e.key]; if (k) turn(...k); else if (e.key === '+' || e.key === '=') scale(1.25); else if (e.key === '-') scale(.8); else return; e.preventDefault(); };
 
-Shape.openCompare = () => { if (open) return; open = true; if (!gl) setup(); fit(); requestAnimationFrame(frame); if (!data) { const at = globalThis.Shape.soloId?.(); piece(PIECE.some(p => p[0] === at) ? at : 'la-campanella'); } };
+// what a link to this comparison needs; your own files can't be linked to
+Shape.compared = () => { const id = $('cPiece').value, ok = p => p && data?.list.includes(p); return ok(A) && ok(B) ? { p: id, a: A.id, b: B.id, ...(pos >= 1 && { t: Math.floor(pos) }) } : null; };
+Shape.compareStep = d => { if (R) jump(pos + d); };
+Shape.openCompare = q => {
+  const ask = q?.get('p'), t = +q?.get('t'); if (ask && PIECE.some(p => p[0] === ask)) { if (!open) { open = true; if (!gl) setup(); fit(); requestAnimationFrame(frame); } piece(ask, q.get('a'), q.get('b')).then(() => { if (t > 0 && R && $('cPiece').value === ask) jump(t); }); return; }
+  if (open) return; open = true; if (!gl) setup(); fit(); requestAnimationFrame(frame); if (!data) { const at = globalThis.Shape.soloId?.(); piece(PIECE.some(p => p[0] === at) ? at : 'la-campanella'); } };
 const hot = globalThis.claude?.hot; hot?.snapshot?.(() => ({ form: { aUrl: $('aUrl').value, aWho: $('aWho').value, sPiece: $('sPiece').value, sBy: $('sBy').value, sWho: $('sWho').value }, p: $('cPiece').value, a: A?.id, b: B && !you(B) ? B.id : null }));
 hot?.ready?.(s => { if (open && s?.p && data !== globalThis.PERFORMANCES?.[s.p]) piece(s.p, s.a, s.b); });
 Shape.closeCompare = () => { open = false; sound.stop(); };
 const watch = new ResizeObserver(fit); watch.observe($('duo'));
-if (location.hash === '#compare') $('toCmp').click();
+if (/^#compare(\?|$)/.test(location.hash)) dispatchEvent(new Event('hashchange'));
 }
