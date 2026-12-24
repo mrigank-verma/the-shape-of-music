@@ -168,7 +168,7 @@ function judge() {
 $('level').onclick = () => { level = !level; $('level').setAttribute('aria-pressed', level); if (R) judge(); };
 
 // ---- choosing performances ----
-const load = id => globalThis.PERFORMANCES?.[id] ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = `performers/${id}.js`; s.onload = ok; s.onerror = no; document.body.append(s); });
+const load = id => Shape.roll(id);
 const say = t => { $('cNote').textContent = t; }, rest = () => new Promise(r => setTimeout(r, 30));
 function options(a, b) {
   const id = PIECE.find(p => PERFORMANCES[p[0]] === data)[0];

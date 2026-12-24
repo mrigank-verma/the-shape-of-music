@@ -196,7 +196,7 @@ $('list').append(own);
 function card(p) {
   const b = document.createElement('button'), c = document.createElement(p.id ? 'img' : 'canvas'), h = document.createElement('h3'), s = document.createElement('p');
   h.textContent = p.title; s.textContent = `${p.by}, ${mmss(p.len)}`; b.append(c, h, s); b.setAttribute('aria-pressed', false);
-  b.onclick = () => { if (p.id) history.replaceState(null, '', '#' + p.id); go(p).then(() => { if (p.hit && cur === p && p.hit !== p.perf) perform(p.hit); }); $('stage').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); };
+  b.onclick = () => { if (p.id) history.replaceState(null, '', '#' + p.id); go(p).then(() => { if (p.hit && cur.id === p.id && p.hit !== cur.perf) perform(p.hit); }); $('stage').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); };
   if (p.id) { c.src = `thumbs/${p.id}.webp`; c.alt = ''; c.loading = 'lazy'; c.width = 640; c.height = 360; }
   p.card = b; own.before(b); return c;
 }
@@ -245,7 +245,7 @@ function player(onStop, opts = {}) {
   const me = {
     get active() { return me.on || busy > 0; },               // playing, or about to
     async start(piece, pos) { const id = busy = turn + 1; try { return await me.begin(piece, pos); } finally { if (busy === id) busy = 0; } },
-    on: false, now: () => onTube ? clamp(video.now(), 0, p.len) : now(), quiet: () => onTube ? over || video.now() > p.len + 6 : quiet(),
+    on: false, now: () => onTube ? clamp(video.now(), 0, p.len) : now(), quiet: () => onTube ? over || video.now() > p.len + (p.ytTail ?? 6) : quiet(),
     get piece() { return p; },
     eject() { me.stop(); video?.hide(); },                      // another piece or performer: put the video away
     live(r, h) { if (!me.on || !onTube || h || hand) return false; rate = r; video.speed(r); return true; }, // change speed without stopping
@@ -375,17 +375,22 @@ function choose(p, at = 0) {
 }
 // open a piece from the list: fetch its notes the first time
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(Error('Not loaded')); }; document.body.append(s); });
-async function go(p) {
+async function go(p, plain) {
+  const s = !plain && p.id && star(p); if (s && p.notes) { const mine = ++turnNo; halt(); try { const v = await variant(p, s); if (mine === turnNo) choose(v); return; } catch (e) { console.warn(e); if (mine !== turnNo) return; } }
   if (p.notes || snd(p)) { choose(p); return; }
   const mine = ++turnNo; halt(); $('facts').textContent = `Loading ${p.title}…`;
   try { if (!globalThis.NOTES?.[p.id]) await script(`notes/${p.id}.js`); p.notes = decode(NOTES[p.id]); finish(p); }
   catch (e) { console.warn(e); if (mine === turnNo) { $('msg').hidden = true; $('facts').textContent = `Couldn’t load ${p.title}. Check your connection and choose it again.`; } return; }
-  if (mine === turnNo) { choose(p); $('msg').hidden = true; }
+  if (mine !== turnNo) return; let v = p; if (s) try { v = await variant(p, s); } catch (e) { console.warn(e); } // couldn't load: the first performer will do
+  if (mine === turnNo) { choose(v); $('msg').hidden = true; }
 }
 // ---- choosing who plays ----
 let turnNo = 0, added = [];
-// performers sorted by what you can hear
-const kinds = (piece, list) => { const k = p => { const s = sourceOf(piece, p[0]); return s.real ? 0 : s.yt ? 1 : 2; }; return ['Real Recording Plays Here', 'Real Recording on YouTube', 'Piano Version Only'].map((t, i) => [t, list.filter(p => k(p) === i)]).filter(g => g[1].length); };
+// famous pianists first, led by these, then by what you can hear
+const LEAD_NAMES = ['Yuja Wang', 'Evgeny Kissin', 'Lang Lang', 'Martha Argerich', 'Krystian Zimerman', 'Arthur Rubinstein', 'Daniil Trifonov'], rank = p => (LEAD_NAMES.indexOf(p[1]) + 1) || 99;
+const kinds = (piece, list) => { const k = p => { const s = sourceOf(piece, p[0]); return p[2] ? s.real || s.yt ? 0 : 1 : s.real ? 2 : 3; }; return ['Famous Pianists', 'Famous Pianists, Piano Version Only', 'Competition and Student Recordings', 'Others, Piano Version Only'].map((t, i) => [t, list.filter(p => k(p) === i).sort((a, b) => rank(a) - rank(b))]).filter(g => g[1].length); };
+// who a piece opens with where videos play on the page
+const star = p => { const s = STARS[p.id]; return s && s !== p.perf && sourceOf(p.id, s).tube ? s : null; };
 const variants = new Map();
 function whoList() {
   const r = ROSTER[cur.id], sel = $('who'); $('whoBox').hidden = !r; if (!r) return;
@@ -395,18 +400,22 @@ function whoList() {
   if (extra.length) sel.append(group('Added by Visitors', extra.map(p => [p.id, p.name])));
   sel.value = cur.perf;
 }
-const roll = id => globalThis.PERFORMANCES?.[id] ? Promise.resolve() : script(`performers/${id}.js`);
+// one load per piece, shared with the compare view: a second copy would replace the first while it is in use
+const rolls = {}, roll = id => rolls[id] ||= script(`performers/${id}.js`).catch(e => { delete rolls[id]; throw e; });
+async function variant(base, id) {
+  const key = base.id + '/' + id; if (variants.has(key)) return variants.get(key);
+  const v = { id: base.id, title: base.title, by: base.by, card: base.card, perf: id }, a = added.find(p => p.id === id);
+  if (a) { if (!a.ready) { await a.fetch(); a.ready = true; } Object.assign(v, { yt: a.yt, len: a.len }, a.levels ? { levels: a.levels, start: a.start, facts: `${mmss(a.len)} long, drawn from a sound recording` } : { notes: a.notes }); }
+  else { await roll(base.id); const q = PERFORMANCES[base.id].list.find(p => p.id === id); v.notes = typeof q.notes === 'string' ? decode(q.notes) : q.notes; v.album = !!ROSTER[base.id].list.find(p => p[0] === id)[2]; Object.assign(v, sourceOf(base.id, id)); }
+  variants.set(key, v.notes ? finish(v) : v); return v;
+}
 async function perform(id) {
   const base = pieces.find(p => p.id === cur.id), at = pos / cur.len, key = base.id + '/' + id, mine = ++turnNo;
   if (id === base.perf) { choose(base, at); return; }
   if (!variants.has(key)) {
     halt(); $('facts').textContent = `Loading ${$('who').selectedOptions[0].text}…`;
-    try {
-      const v = { id: base.id, title: base.title, by: base.by, card: base.card, perf: id }, a = added.find(p => p.id === id);
-      if (a) { if (!a.ready) { await a.fetch(); a.ready = true; } Object.assign(v, { yt: a.yt, len: a.len }, a.levels ? { levels: a.levels, start: a.start, facts: `${mmss(a.len)} long, drawn from a sound recording` } : { notes: a.notes }); }
-      else { await roll(base.id); const q = PERFORMANCES[base.id].list.find(p => p.id === id); v.notes = typeof q.notes === 'string' ? decode(q.notes) : q.notes; v.album = !!ROSTER[base.id].list.find(p => p[0] === id)[2]; Object.assign(v, sourceOf(base.id, id)); }
-      variants.set(key, v.notes ? finish(v) : v);
-    } catch (e) { console.warn(e); if (mine === turnNo) { choose(cur, at); $('facts').textContent = 'Couldn’t load that performance. Check your connection and try again.'; } return; }
+    try { await variant(base, id); }
+    catch (e) { console.warn(e); if (mine === turnNo) { choose(cur, at); $('facts').textContent = 'Couldn’t load that performance. Check your connection and try again.'; } return; }
   }
   if (mine === turnNo) choose(variants.get(key), at);
 }
@@ -438,7 +447,7 @@ addEventListener('drop', e => { e.preventDefault(); own.classList.remove('over')
 const address = () => { const [id, q] = location.hash.slice(1).split('?'); return [id, new URLSearchParams(q || '')]; };
 const byHash = () => pieces.find(p => p.id === address()[0]);
 async function visit(p, q) {
-  const who = q.get('who'), t = +q.get('t'); if (p !== cur || !p.notes) await go(p); if (cur.id !== p.id) return;
+  const who = q.get('who'), t = +q.get('t'); if (cur.id !== p.id || !cur.notes) await go(p, !!who); if (cur.id !== p.id) return;
   if (q.size ?? [...q].length) history.replaceState(null, '', '#' + p.id);
   if (who && who !== cur.perf && ROSTER[p.id].list.some(x => x[0] === who)) { $('who').value = who; await perform(who); }
   if (t > 0 && cur.id === p.id && t < cur.len) leap(t);
@@ -451,7 +460,7 @@ function mode() {
 }
 $('toCmp').onclick = () => { history.replaceState(null, '', '#compare'); mode(); };
 $('toSolo').onclick = () => { history.replaceState(null, '', cur.id ? '#' + cur.id : location.pathname + location.search); mode(); };
-globalThis.Shape = { noVideo, watch: (piece, time) => watchers.push([piece, time]), state: () => ({ cur, pos, on: solo.on }), leap, perform, barAt: t => score.bar(t), hop: t => { if (solo.hop(t)) { pos = t; show(); shift(); dirty = true; } else leap(t); }, tune: (r, h) => { if (solo.live(r, h)) return; const was = solo.active; halt(); solo.tune(r, h); if (was) start(); }, thumb, kinds, soloId: () => cur.id, soloAdded: list => { added = list; if (String(cur.perf).startsWith('add-') && !added.some(p => p.id === cur.perf)) go(pieces.find(p => p.id === cur.id)); else whoList(); }, still, $, T, W, D, H, LO, HI, clamp, mmss, pitchName, decode, finish, surface, line, free, axes, aim, place, player, read, group, CAMS };
+globalThis.Shape = { roll, noVideo, watch: (piece, time) => watchers.push([piece, time]), state: () => ({ cur, pos, on: solo.on }), leap, perform, barAt: t => score.bar(t), hop: t => { if (solo.hop(t)) { pos = t; show(); shift(); dirty = true; } else leap(t); }, tune: (r, h) => { if (solo.live(r, h)) return; const was = solo.active; halt(); solo.tune(r, h); if (was) start(); }, thumb, kinds, soloId: () => cur.id, soloAdded: list => { added = list; if (String(cur.perf).startsWith('add-') && !added.some(p => p.id === cur.perf)) go(pieces.find(p => p.id === cur.id)); else whoList(); }, still, $, T, W, D, H, LO, HI, clamp, mmss, pitchName, decode, finish, surface, line, free, axes, aim, place, player, read, group, CAMS };
 addEventListener('hashchange', () => { const p = byHash(), q = address()[1]; if (p && (p.id !== cur.id || q.get('who') || q.get('t'))) visit(p, q); mode(); });
 pieces.forEach(card); const stageSize = new ResizeObserver(fit); stageSize.observe($('stage')); fit();
 cur = byHash() || pieces.find(p => p.id === 'funeral-march'); visit(cur, byHash() ? address()[1] : new URLSearchParams()); requestAnimationFrame(frame);
