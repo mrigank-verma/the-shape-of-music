@@ -22,6 +22,7 @@ globalThis.withGuide = function (score, box, button, seek, play) {
   document.body.classList.toggle('guided', on); panels.push(me);
   return {
     show(piece, who, via, back) { me.piece = piece; me.list = globalThis.GUIDE?.[piece]?.at[who] || null; me.via = via; me.back = back; me.now = -1; me.draw(); return score.show(piece, who, via, back); },
+    bar: t => score.bar(me.via ? me.via(t) : t),
     at(t) { me.t = me.via ? me.via(t) : t; me.draw(); score.at(t); }
   };
 };

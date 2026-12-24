@@ -48,6 +48,8 @@ globalThis.scorePanel = function (box, button, seek) {
     catch (e) { console.warn(e); if (n === me.job) no.textContent = 'The score didn’t load. Choose the piece again to retry.'; }
   };
   me.at = t => { me.t = me.via ? me.via(t) : t; me.draw(); };
+  // the bar being played at a time: its number, and when this performer starts and leaves it
+  me.bar = t => { if (!me.pts || me.via) return null; const p = me.pts, k = find(t), b = i => me.data.pos[p[i][1]][2]; let i = k, j = k; while (i && b(i - 1) === b(k)) i--; while (j < p.length && b(j) === b(k)) j++; return { n: me.data.bars[b(k)], from: p[i][0], to: p[j]?.[0] ?? Infinity }; };
   me.again = () => { if (me.id) me.show(me.id, me.who, me.via, me.back); };
   const show = me.show; me.show = (p, w, v, b) => { me.who = w; return show(p, w, v, b); };
   box.onclick = e => {

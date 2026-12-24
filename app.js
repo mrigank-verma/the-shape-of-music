@@ -208,11 +208,11 @@ const players = [];
 for (const type of ['pointerdown', 'mousedown', 'touchstart', 'click', 'auxclick', 'keydown'])
   addEventListener(type, e => { if ((type !== 'keydown' || e.key === 'Enter') && e.target.closest?.('a[href*="youtube.com"]')) players.forEach(p => p.stop()); }, { capture: true, passive: true });
 function player(onStop) {
-  let bus, src, timer, t0 = 0, p0 = 0, next = 0, p, turn = 0, el, real = false, fresh = 0;
+  let bus, src, timer, t0 = 0, p0 = 0, next = 0, p, turn = 0, el, real = false, fresh = 0, rate = 1, hand = 0, pace = 1; // pace: the speed in use now
   const once = (type, s) => new Promise((ok, no) => { const done = f => () => { clearTimeout(t); el.removeEventListener(type, a); el.removeEventListener('error', b); f(); }, a = done(ok), b = done(() => no(Error('Recording not loaded'))), t = setTimeout(b, s * 1e3); el.addEventListener(type, a); el.addEventListener('error', b); });
   // the real recording: each file starts LEAD seconds before the first note
   async function tape(piece, pos, mine) {
-    const want = pos + LEAD, open = async url => { el.src = url; el.volume = pos > .3 ? 0 : 1; const ready = once('loadedmetadata', 20); el.play().catch(() => {}); await ready; if (mine !== turn || pos <= .3) return; const there = once('seeked', 8); el.currentTime = want; await there.catch(() => {}); };
+    const want = pos + LEAD, open = async url => { el.src = url; el.preservesPitch = true; el.defaultPlaybackRate = el.playbackRate = pace; el.volume = pos > .3 ? 0 : 1; const ready = once('loadedmetadata', 20); el.play().catch(() => {}); await ready; if (mine !== turn || pos <= .3) return; const there = once('seeked', 8); el.currentTime = want; await there.catch(() => {}); };
     if (!el) { el = new Audio(); el.onpause = () => { if (!me.on || !real || !el.paused || el.ended) return; if (fresh && Date.now() - fresh < 1000) { fresh = 0; el.play().catch(() => me.stop()); } else me.stop(); }; } // paused from outside, such as a headset button; browsers also sometimes pause by themselves just after a jump: carry on once
     await open(piece.blob || piece.real); if (mine !== turn) return false;
     if (pos > .3 && Math.abs(el.currentTime - want) > 1.5) { // the server can't jump ahead: fetch the whole file first
@@ -221,10 +221,11 @@ function player(onStop) {
     }
     el.volume = 1; await el.play(); return mine === turn;
   }
-  const now = () => clamp(real ? el.currentTime - LEAD : p0 + ac.currentTime - t0, 0, p.len);
+  const beat = () => p0 + (ac.currentTime - t0) * pace, now = () => clamp(real ? el.currentTime - LEAD : beat(), 0, p.len);
   // when the last sound has died away: past the last key, for as long as the pedal is held and a moment for the strings to stop
-  const quiet = () => real ? el.ended : p.pcm ? p0 + ac.currentTime - t0 >= p.len : p0 + ac.currentTime - t0 >= (p.rings ||= p.notes.reduce((m, n) => Math.max(m, n.t + Math.max(n.d, n.ped || 0)), 0) + .8);
+  const quiet = () => real ? el.ended : p.pcm ? beat() >= p.len : beat() >= (p.rings ||= p.notes.reduce((m, n) => Math.max(m, n.t + Math.max(n.d, n.ped || 0)), 0) + .8);
   function voice(n, when) {
+    if (pace !== 1) n = { ...n, d: n.d / pace, ped: n.ped / pace };
     if (Piano.voice(ac, bus, n, when)) return;                  // below: a plain tone, only if the piano couldn't load
     const o = ac.createOscillator(), g = ac.createGain(), tau = clamp(1.5 * 2 ** ((60 - n.p) / 24), .2, 3), end = when + clamp(Math.max(n.d, n.ped), .08, 4);
     o.setPeriodicWave(wave); o.frequency.value = 440 * 2 ** ((n.p - 69) / 12);
@@ -232,7 +233,7 @@ function player(onStop) {
     g.gain.setTargetAtTime(0, when + .006, tau); g.gain.setTargetAtTime(0, end, .07);
     o.connect(g).connect(bus); o.start(when); o.stop(end + .45);
   }
-  function pump() { const lim = p0 + ac.currentTime - t0 + 1.4; while (next < p.notes.length && p.notes[next].t < lim) { const n = p.notes[next++]; voice(n, Math.max(ac.currentTime, t0 + n.t - p0)); } }
+  function pump() { const lim = beat() + 1.4 * pace; while (next < p.notes.length && p.notes[next].t < lim) { const n = p.notes[next++]; if (!hand || n.h === hand) voice(n, Math.max(ac.currentTime, t0 + (n.t - p0) / pace)); } }
   const me = {
     on: false, now, quiet,
     stop() {
@@ -243,8 +244,8 @@ function player(onStop) {
       onStop();
     },
     async start(piece, pos) {
-      const mine = ++turn; el?.pause();
-      if (piece.real && !piece.lost) {
+      const mine = ++turn; el?.pause(); pace = piece.pcm ? 1 : rate;
+      if (piece.real && !piece.lost && !hand) {
         try { if (!await tape(piece, pos, mine)) return false; p = piece; real = me.on = true; fresh = Date.now(); if (el.paused && !el.ended) el.play().catch(() => me.stop()); return true; }
         catch (e) { if (mine !== turn) return false; console.warn(e); el.pause(); piece.lost = true; } // fall back to the piano
       }
@@ -257,6 +258,13 @@ function player(onStop) {
       if (p.pcm) { src = ac.createBufferSource(); src.buffer = p.buffer; src.connect(bus); src.start(t0, pos); }
       else { next = p.notes.findIndex(n => n.t >= pos); if (next < 0) next = p.notes.length; pump(); timer = setInterval(pump, 150); }
       return true;
+    },
+    tune(r, h) { rate = r; hand = h; },                         // speed and hand from the next start on
+    hop(t) {                                                    // jump without a gap, for loops
+      if (!me.on || p.pcm) return false;
+      if (real) { fresh = Date.now(); el.currentTime = t + LEAD; return true; }
+      const b = bus; b.gain.setTargetAtTime(0, ac.currentTime, .03); setTimeout(() => b.disconnect(), 250); bus = ac.createGain(); bus.connect(Piano.output(ac));
+      t0 = ac.currentTime + .03; p0 = t; next = p.notes.findIndex(n => n.t >= t - .02); if (next < 0) next = p.notes.length; pump(); return true;
     }
   };
   players.push(me); return me;
@@ -284,7 +292,7 @@ function follow() {
     score.show(me.id, base.perf, t => m.back(t - off), t => m.at(t) + off); score.at(pos);
   } catch (e) { console.warn(e); score.show(null); } }, 60);
 }
-function show() { score.at(pos); $('seek').value = Math.round(pos / cur.len * 1000); $('seek').setAttribute('aria-valuetext', mmss(pos)); $('clock').textContent = `${mmss(pos)} / ${mmss(cur.len)}`; const w = $('wS'); w.hidden = !cur.yt; if (cur.yt) { w.href = `https://www.youtube.com/watch?v=${cur.yt}&t=${Math.floor(pos + (cur.ytAt || 0))}s`; w.textContent = cur.ytAt == null ? `Watch at ${mmss(pos)}` : `Hear the Real Recording on YouTube at ${mmss(pos)}`; } }
+const watchers = []; function show() { score.at(pos); for (const w of watchers) w[1](); $('seek').value = Math.round(pos / cur.len * 1000); $('seek').setAttribute('aria-valuetext', mmss(pos)); $('clock').textContent = `${mmss(pos)} / ${mmss(cur.len)}`; const w = $('wS'); w.hidden = !cur.yt; if (cur.yt) { w.href = `https://www.youtube.com/watch?v=${cur.yt}&t=${Math.floor(pos + (cur.ytAt || 0))}s`; w.textContent = cur.ytAt == null ? `Watch at ${mmss(pos)}` : `Hear the Real Recording on YouTube at ${mmss(pos)}`; } }
 // what you will hear, in words
 function tell() {
   const how = cur.pcm || cur.levels ? '' : cur.real && !cur.lost ? '. You hear the real recording' : cur.lost ? '. The real recording didn’t load, so you hear a piano playing the same notes' : cur.ytAt != null ? '. Play uses a piano playing the same notes. The real recording is on YouTube' : '. You hear a piano playing the same notes';
@@ -338,7 +346,7 @@ function choose(p, at = 0) {
   $('name').textContent = p.title; tell();
   $('play').hidden = !!p.levels; whoList(); follow();
   document.querySelectorAll('#list button').forEach(b => b.setAttribute('aria-pressed', b === p.card));
-  show(); build(true);
+  show(); build(true); for (const w of watchers) w[0]();
 }
 // open a piece from the list: fetch its notes the first time
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(Error('Not loaded')); }; document.body.append(s); });
@@ -410,7 +418,7 @@ function mode() {
 }
 $('toCmp').onclick = () => { history.replaceState(null, '', '#compare'); mode(); };
 $('toSolo').onclick = () => { history.replaceState(null, '', cur.id ? '#' + cur.id : location.pathname + location.search); mode(); };
-globalThis.Shape = { thumb, kinds, soloId: () => cur.id, soloAdded: list => { added = list; if (String(cur.perf).startsWith('add-') && !added.some(p => p.id === cur.perf)) go(pieces.find(p => p.id === cur.id)); else whoList(); }, still, $, T, W, D, H, LO, HI, clamp, mmss, pitchName, decode, finish, surface, line, free, axes, aim, place, player, read, group, CAMS };
+globalThis.Shape = { watch: (piece, time) => watchers.push([piece, time]), state: () => ({ cur, pos, on: solo.on }), leap, perform, barAt: t => score.bar(t), hop: t => { if (solo.hop(t)) { pos = t; show(); shift(); dirty = true; } else leap(t); }, tune: (r, h) => { const was = solo.on; halt(); solo.tune(r, h); if (was) start(); }, thumb, kinds, soloId: () => cur.id, soloAdded: list => { added = list; if (String(cur.perf).startsWith('add-') && !added.some(p => p.id === cur.perf)) go(pieces.find(p => p.id === cur.id)); else whoList(); }, still, $, T, W, D, H, LO, HI, clamp, mmss, pitchName, decode, finish, surface, line, free, axes, aim, place, player, read, group, CAMS };
 addEventListener('hashchange', () => { const p = byHash(); if (p && p !== cur) go(p); mode(); });
 pieces.forEach(card); const stageSize = new ResizeObserver(fit); stageSize.observe($('stage')); fit();
 cur = byHash() || pieces.find(p => p.id === 'funeral-march'); go(cur); requestAnimationFrame(frame);
