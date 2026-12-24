@@ -93,7 +93,7 @@ async function play(k) {
 }
 $('pA').onclick = () => play('a'); $('pB').onclick = () => play('b');
 // follow the first performer, or the second when the first is a visitor's or your own
-const score = scorePanel($('cScore'), $('cScoreOn'), t => jump(t));
+const score = withGuide(scorePanel($('cScore'), $('cScoreOn'), t => jump(t)), $('cGuide'), $('cGuideOn'), t => jump(t));
 function follow() {
   const id = PIECE.find(p => PERFORMANCES[p[0]] === data)[0], own = p => data.list.includes(p);
   own(A) ? score.show(id, A.id) : own(B) ? score.show(id, B.id, toB, toA) : score.show(null); score.at(pos);

@@ -272,7 +272,8 @@ async function start() {
 }
 function advance() { pos = solo.now(); show(); shift(); dirty = true; if (solo.quiet()) { pos = cur.len; show(); halt(); } }
 function shift() { if (span && (pos < range[0] || (pos >= range[1] && range[1] < cur.len - .01))) build(false); }
-const score = scorePanel($('score'), $('scoreOn'), t => { const was = solo.on; halt(); pos = clamp(t, 0, cur.len); show(); shift(); dirty = true; if (was) start(); });
+const leap = t => { const was = solo.on; halt(); pos = clamp(t, 0, cur.len); show(); shift(); dirty = true; if (was) start(); };
+const score = withGuide(scorePanel($('score'), $('scoreOn'), leap), $('guide'), $('guideOn'), leap, $('play'));
 // a visitor's performance has no score timing of its own: line it up with the piece's first performer and borrow theirs
 function follow() {
   const r = ROSTER[cur.id]; if (!r) { score.show(null); return; }
