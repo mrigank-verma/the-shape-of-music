@@ -207,7 +207,8 @@ const players = [];
 // Opening a YouTube video silences this page, however the link is opened: the press is caught before anything else can handle it.
 for (const type of ['pointerdown', 'mousedown', 'touchstart', 'click', 'auxclick', 'keydown'])
   addEventListener(type, e => { if ((type !== 'keydown' || e.key === 'Enter') && e.target.closest?.('a[href*="youtube.com"]')) players.forEach(p => p.stop()); }, { capture: true, passive: true });
-function player(onStop) {
+// opts, for performances whose sound is a YouTube video: box to show it in, started() when play was pressed in the video, ask() when that is needed, lost(piece, was playing) when it can't be played
+function player(onStop, opts = {}) {
   let bus, src, timer, t0 = 0, p0 = 0, next = 0, p, turn = 0, el, real = false, fresh = 0, rate = 1, hand = 0, pace = 1; // pace: the speed in use now
   const once = (type, s) => new Promise((ok, no) => { const done = f => () => { clearTimeout(t); el.removeEventListener(type, a); el.removeEventListener('error', b); f(); }, a = done(ok), b = done(() => no(Error('Recording not loaded'))), t = setTimeout(b, s * 1e3); el.addEventListener(type, a); el.addEventListener('error', b); });
   // the real recording: each file starts LEAD seconds before the first note
@@ -234,17 +235,39 @@ function player(onStop) {
     o.connect(g).connect(bus); o.start(when); o.stop(end + .45);
   }
   function pump() { const lim = beat() + 1.4 * pace; while (next < p.notes.length && p.notes[next].t < lim) { const n = p.notes[next++]; if (!hand || n.h === hand) voice(n, Math.max(ac.currentTime, t0 + (n.t - p0) / pace)); } }
+  let onTube = false, over = false;
+  const video = opts.box && tubePlayer(opts.box, {
+    resumed(piece) { turn++; el?.pause(); p = piece; piece.asked = 0; real = over = false; onTube = me.on = true; opts.started(); },
+    stopped(ended) { if (!me.on || !onTube) return; if (ended) over = true; else me.stop(); },
+    failed(piece, was, soft) { piece.noTube = soft ? 'slow' : 'gone'; me.stop(); video.hide(); opts.lost(piece, was); }
+  });
+  let busy = 0;
   const me = {
-    on: false, now, quiet,
+    get active() { return me.on || busy > 0; },               // playing, or about to
+    async start(piece, pos) { const id = busy = turn + 1; try { return await me.begin(piece, pos); } finally { if (busy === id) busy = 0; } },
+    on: false, now: () => onTube ? clamp(video.now(), 0, p.len) : now(), quiet: () => onTube ? over || video.now() > p.len + 6 : quiet(),
+    get piece() { return p; },
+    eject() { me.stop(); video?.hide(); },                      // another piece or performer: put the video away
+    live(r, h) { if (!me.on || !onTube || h || hand) return false; rate = r; video.speed(r); return true; }, // change speed without stopping
     stop() {
-      turn++; el?.pause(); if (!me.on) return; me.on = false; clearInterval(timer);
+      turn++; busy = 0; el?.pause(); if (!me.on) { video?.pause(); return; } me.on = false; clearInterval(timer);
+      if (onTube) { onTube = false; video.pause(); onStop(); return; }
       if (real) { onStop(); return; }
       const b = bus; b.gain.setTargetAtTime(0, ac.currentTime, .02); setTimeout(() => b.disconnect(), 200);
       if (src) { src.stop(ac.currentTime + .15); src = null; }
       onStop();
     },
-    async start(piece, pos) {
-      const mine = ++turn; el?.pause(); pace = piece.pcm ? 1 : rate;
+    async begin(piece, pos) {
+      const mine = ++turn; el?.pause(); pace = piece.pcm ? 1 : rate; onTube = over = false;
+      if (video && piece.tube && !piece.noTube && !hand) {
+        try {
+          const ok = await video.play(piece, pos, rate, () => mine === turn); if (mine !== turn) return false; p = piece;
+          if (ok) { piece.asked = 0; real = false; onTube = me.on = true; return true; }
+          if (!piece.asked) { piece.asked = 1; opts.ask(); return false; }
+          throw Error('The video did not start');
+        } catch (e) { if (mine !== turn) return false; console.warn(e); piece.noTube = e.soft ? 'slow' : 'gone'; opts.lost(piece, false); } // fall back to the piano
+      }
+      video?.hide();
       if (piece.real && !piece.lost && !hand) {
         try { if (!await tape(piece, pos, mine)) return false; p = piece; real = me.on = true; fresh = Date.now(); if (el.paused && !el.ended) el.play().catch(() => me.stop()); return true; }
         catch (e) { if (mine !== turn) return false; console.warn(e); el.pause(); piece.lost = true; } // fall back to the piano
@@ -262,6 +285,7 @@ function player(onStop) {
     tune(r, h) { rate = r; hand = h; },                         // speed and hand from the next start on
     hop(t) {                                                    // jump without a gap, for loops
       if (!me.on || p.pcm) return false;
+      if (onTube) { video.seek(t); return true; }
       if (real) { fresh = Date.now(); el.currentTime = t + LEAD; return true; }
       const b = bus; b.gain.setTargetAtTime(0, ac.currentTime, .03); setTimeout(() => b.disconnect(), 250); bus = ac.createGain(); bus.connect(Piano.output(ac));
       t0 = ac.currentTime + .03; p0 = t; next = p.notes.findIndex(n => n.t >= t - .02); if (next < 0) next = p.notes.length; pump(); return true;
@@ -270,7 +294,7 @@ function player(onStop) {
   players.push(me); return me;
 }
 const LEAD = .15;
-const solo = player(() => { $('play').textContent = 'Play'; }), halt = solo.stop;
+const solo = player(() => { $('play').textContent = 'Play'; }, { box: $('tube'), started: () => { $('play').textContent = 'Pause'; tell(); shift(); }, ask: () => { $('facts').textContent = 'Press play in the video to start the recording. To hear a piano version instead, press the Play button here again.'; }, lost: (p, was) => { tell(); if (was && p === cur) start(); } }), halt = solo.stop;
 async function start() {
   if (!cur.notes && !cur.pcm) return;
   if (pos >= cur.len - .05) pos = 0;
@@ -280,7 +304,7 @@ async function start() {
 }
 function advance() { pos = solo.now(); show(); shift(); dirty = true; if (solo.quiet()) { pos = cur.len; show(); halt(); } }
 function shift() { if (span && (pos < range[0] || (pos >= range[1] && range[1] < cur.len - .01))) build(false); }
-const leap = t => { const was = solo.on; halt(); pos = clamp(t, 0, cur.len); show(); shift(); dirty = true; if (was) start(); };
+const leap = t => { const was = solo.active; halt(); pos = clamp(t, 0, cur.len); show(); shift(); dirty = true; if (was) start(); };
 const score = withGuide(scorePanel($('score'), $('scoreOn'), leap), $('guide'), $('guideOn'), leap);
 // a visitor's performance has no score timing of its own: line it up with the piece's first performer and borrow theirs
 function follow() {
@@ -292,14 +316,15 @@ function follow() {
     score.show(me.id, base.perf, t => m.back(t - off), t => m.at(t) + off); score.at(pos);
   } catch (e) { console.warn(e); score.show(null); } }, 60);
 }
-const watchers = []; function show() { score.at(pos); for (const w of watchers) w[1](); $('seek').value = Math.round(pos / cur.len * 1000); $('seek').setAttribute('aria-valuetext', mmss(pos)); $('clock').textContent = `${mmss(pos)} / ${mmss(cur.len)}`; const w = $('wS'); w.hidden = !cur.yt; if (cur.yt) { w.href = `https://www.youtube.com/watch?v=${cur.yt}&t=${Math.floor(pos + (cur.ytAt || 0))}s`; w.textContent = cur.ytAt == null ? `Watch at ${mmss(pos)}` : `Hear the Real Recording on YouTube at ${mmss(pos)}`; } }
+const watchers = []; function show() { score.at(pos); for (const w of watchers) w[1](); $('seek').value = Math.round(pos / cur.len * 1000); $('seek').setAttribute('aria-valuetext', mmss(pos)); $('clock').textContent = `${mmss(pos)} / ${mmss(cur.len)}`; const w = $('wS'); w.hidden = !cur.yt; if (cur.yt) { w.href = `https://www.youtube.com/watch?v=${cur.yt}&t=${Math.floor(pos + (cur.ytAt || 0))}s`; w.textContent = cur.ytAt == null ? `Watch at ${mmss(pos)}` : cur.tube && !cur.noTube ? `Open on YouTube at ${mmss(pos)}` : `Hear the Real Recording on YouTube at ${mmss(pos)}`; } }
+const noVideo = p => p.noTube === 'slow' ? 'The YouTube video didn’t load' : 'The YouTube video isn’t available here';
 // what you will hear, in words
 function tell() {
-  const how = cur.pcm || cur.levels ? '' : cur.real && !cur.lost ? '. You hear the real recording' : cur.lost ? '. The real recording didn’t load, so you hear a piano playing the same notes' : cur.ytAt != null ? '. Play uses a piano playing the same notes. The real recording is on YouTube' : '. You hear a piano playing the same notes';
+  const how = cur.pcm || cur.levels ? '' : cur.real && !cur.lost ? '. You hear the real recording' : cur.lost ? '. The real recording didn’t load, so you hear a piano playing the same notes' : cur.tube && !cur.noTube ? '. You hear the real recording, played from YouTube' : cur.noTube ? `. ${noVideo(cur)}, so you hear a piano playing the same notes` : cur.ytAt != null ? '. Play uses a piano playing the same notes. The real recording is on YouTube' : '. You hear a piano playing the same notes';
   $('facts').textContent = `${cur.by}. ${cur.facts}${cur.album ? ', volume estimated from an album' : ''}${how}.`;
 }
 $('play').onclick = () => solo.on ? halt() : start();
-$('seek').oninput = e => { const was = solo.on; halt(); pos = e.target.value / 1000 * cur.len; show(); shift(); dirty = true; if (was) start(); };
+$('seek').oninput = e => { const was = solo.active; halt(); pos = e.target.value / 1000 * cur.len; show(); shift(); dirty = true; if (was) start(); };
 
 // ---- controls ----
 function group(id, opts, get, set) {
@@ -340,7 +365,7 @@ function hover(e) {
 
 // ---- choosing and opening pieces ----
 function choose(p, at = 0) {
-  turnNo++; halt(); cur = p; pos = at * p.len; $('tip').hidden = true;
+  turnNo++; solo.eject(); if (p.noTube === 'slow') p.noTube = null; cur = p; pos = at * p.len; $('tip').hidden = true;
   if (snd(p)) form = 'land';
   $('form').children[1].disabled = snd(p); markForm();
   $('name').textContent = p.title; tell();
@@ -426,7 +451,7 @@ function mode() {
 }
 $('toCmp').onclick = () => { history.replaceState(null, '', '#compare'); mode(); };
 $('toSolo').onclick = () => { history.replaceState(null, '', cur.id ? '#' + cur.id : location.pathname + location.search); mode(); };
-globalThis.Shape = { watch: (piece, time) => watchers.push([piece, time]), state: () => ({ cur, pos, on: solo.on }), leap, perform, barAt: t => score.bar(t), hop: t => { if (solo.hop(t)) { pos = t; show(); shift(); dirty = true; } else leap(t); }, tune: (r, h) => { const was = solo.on; halt(); solo.tune(r, h); if (was) start(); }, thumb, kinds, soloId: () => cur.id, soloAdded: list => { added = list; if (String(cur.perf).startsWith('add-') && !added.some(p => p.id === cur.perf)) go(pieces.find(p => p.id === cur.id)); else whoList(); }, still, $, T, W, D, H, LO, HI, clamp, mmss, pitchName, decode, finish, surface, line, free, axes, aim, place, player, read, group, CAMS };
+globalThis.Shape = { noVideo, watch: (piece, time) => watchers.push([piece, time]), state: () => ({ cur, pos, on: solo.on }), leap, perform, barAt: t => score.bar(t), hop: t => { if (solo.hop(t)) { pos = t; show(); shift(); dirty = true; } else leap(t); }, tune: (r, h) => { if (solo.live(r, h)) return; const was = solo.active; halt(); solo.tune(r, h); if (was) start(); }, thumb, kinds, soloId: () => cur.id, soloAdded: list => { added = list; if (String(cur.perf).startsWith('add-') && !added.some(p => p.id === cur.perf)) go(pieces.find(p => p.id === cur.id)); else whoList(); }, still, $, T, W, D, H, LO, HI, clamp, mmss, pitchName, decode, finish, surface, line, free, axes, aim, place, player, read, group, CAMS };
 addEventListener('hashchange', () => { const p = byHash(), q = address()[1]; if (p && (p.id !== cur.id || q.get('who') || q.get('t'))) visit(p, q); mode(); });
 pieces.forEach(card); const stageSize = new ResizeObserver(fit); stageSize.observe($('stage')); fit();
 cur = byHash() || pieces.find(p => p.id === 'funeral-march'); visit(cur, byHash() ? address()[1] : new URLSearchParams()); requestAnimationFrame(frame);

@@ -80,7 +80,7 @@ function frame() {
 }
 
 // ---- playing: switching sides keeps the place in the music ----
-const sound = player(() => labels());
+const sound = player(() => labels(), { box: $('cTube'), started: () => { side = sound.piece === A ? 'a' : 'b'; labels(); }, ask: () => say('Press play in the video to start the recording. To hear a piano version instead, press the Play button here again.'), lost: (p, was) => { say(`${short(p)}: ${Shape.noVideo(p).replace('The', 'the')}, so you hear a piano playing the same notes.`); if (was) play(p === A ? 'a' : 'b'); } });
 function labels() {
   for (const [id, p, k] of [['pA', A, 'a'], ['pB', B, 'b']]) if (p) $(id).hidden = !!p.levels, $(id).textContent = `${sound.on && side === k ? 'Pause' : 'Play'} ${you(p) ? 'Mine' : short(p)}`;
 }
@@ -102,10 +102,10 @@ function showPos() {
   score.at(pos);
   $('cSeek').value = Math.round((pos - range[0]) / (range[1] - range[0]) * 1000); $('cClock').textContent = `${mmss(pos)} | ${mmss(Math.max(0, toB(pos)))}`;
   $('cSeek').setAttribute('aria-valuetext', `${mmss(pos)} in the first, ${mmss(Math.max(0, toB(pos)))} in the second`);
-  for (const [id, p, t] of [['wA', A, pos], ['wB', B, toB(pos)]]) { $(id).hidden = !p?.yt; if (p?.yt) { $(id).href = `https://www.youtube.com/watch?v=${p.yt}&t=${Math.max(0, Math.floor(t + (p.ytAt || 0)))}s`; $(id).textContent = `${p.ytAt == null ? 'Watch' : 'YouTube:'} ${short(p)} at ${mmss(Math.max(0, t))}`; } }
+  for (const [id, p, t] of [['wA', A, pos], ['wB', B, toB(pos)]]) { $(id).hidden = !p?.yt; if (p?.yt) { $(id).href = `https://www.youtube.com/watch?v=${p.yt}&t=${Math.max(0, Math.floor(t + (p.ytAt || 0)))}s`; $(id).textContent = `${p.ytAt == null ? 'Watch' : p.tube && !p.noTube ? 'Open on YouTube:' : 'YouTube:'} ${short(p)} at ${mmss(Math.max(0, t))}`; } }
   for (const l of document.querySelectorAll('.strip .now')) l.setAttribute('transform', `translate(${sx(pos)} 0)`); dirty = true;
 }
-function jump(t) { const on = sound.on; sound.stop(); pos = clamp(t, ...range); showPos(); if (on) play(side); }
+function jump(t) { const on = sound.active; sound.stop(); pos = clamp(t, ...range); showPos(); if (on) play(side); }
 $('cSeek').oninput = e => jump(range[0] + e.target.value / 1000 * (range[1] - range[0]));
 
 // ---- the difference charts ----
@@ -186,8 +186,8 @@ async function piece(id, a, b) {
   if (n !== job) return; const d = PIECE.find(p => p[0] === id); data = PERFORMANCES[id]; data.title ||= d[1]; $('cPiece').value = id; options(a || d[2], b || d[3]); await compare();
 }
 async function compare() {
-  const n = ++job; sound.stop(); say('Lining up the two performances…'); await rest(); if (n !== job) return;
-  const a = find($('cA').value), b = find($('cB').value);
+  const n = ++job; sound.eject(); say('Lining up the two performances…'); await rest(); if (n !== job) return;
+  const a = find($('cA').value), b = find($('cB').value); for (const p of [a, b]) if (p.noTube === 'slow') p.noTube = null;
   try { for (const p of [a, b]) if (p.fetch && !p.ready) { say(`Loading ${p.name}…`); await p.fetch(); p.ready = true; if (n !== job) return; } }
   catch (e) { console.warn(e); say('Couldn’t load that performance. Check your connection and try again.'); return; }
   try {

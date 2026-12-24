@@ -13,7 +13,7 @@ function paint() {
   $('pTo').disabled = a == null; $('pClear').hidden = a == null;
   const span = b == null ? '' : bar(a) ? (bar(b - .05)?.n ?? bar(a).n) === bar(a).n ? `bar ${bar(a).n}` : `bars ${bar(a).n} to ${bar(b - .05).n}` : `${mmss(a)} to ${mmss(b)}`;
   say([b != null ? `Looping ${span}.` : a != null ? `The loop starts at ${bar(a) ? 'bar ' + bar(a).n : mmss(a)}. Go to where it should end, then choose End Loop Here.` : '',
-    hand ? `You hear the ${hand === 1 ? 'right' : 'left'} hand on the piano version${cur.real ? ', because a recording can’t be split' : ''}. The hands come from the score’s two staves, so a few notes may land in the wrong one.` : '',
+    hand ? `You hear the ${hand === 1 ? 'right' : 'left'} hand on the piano version${cur.real || cur.tube && !cur.noTube ? ', because a recording can’t be split' : ''}. The hands come from the score’s two staves, so a few notes may land in the wrong one.` : '',
     sound ? 'Speed and hands don’t work for sound recordings you open.' : !split && !$('prac').hidden ? 'One hand isn’t available for this performance.' : ''].filter(Boolean).join(' '));
 }
 async function pickHand(v) {
