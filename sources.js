@@ -74,7 +74,23 @@ const RECORDED = {
 "winter-wind/M2015": 1,
 "winter-wind/M2017": 1
 };
-const YOUTUBE = {"P71893847":["AqpoaO9672A",0.18],
+const YOUTUBE = {"09429":["ka_em7T6Cvs",1.04],
+"09425":["bxN-sMJx2ho",0.23],
+"09423":["7_JkET5nuAE",0.79],
+"P1984559217":["i7yKR8HnAms",0.5],
+"P125334480":["3aUxk0EfT1A",1.03],
+"P1470215042":["qhYn9sirsJs",0.75],
+"09436":["vMN7dygzzHs",0.39],
+"09437":["8KXYdumIzGM",0.39],
+"09438":["nDmbzOLYzNU",0.36],
+"P1021140982":["15QRKEdw0f0",0.37],
+"P5275826":["LaISxhOBpS4",0.32],
+"P611635":["kdLWwIIfuTI",0.14],
+"P85822693":["KKU_SstAPOY",0.15],
+"P71918053":["-0RipP9TErU",0.18],
+"P817102":["vi-4Zvhu98E",9.08],
+"P65442288":["Anz_rmAYbXk",1.08],
+"P71893847":["AqpoaO9672A",0.18],
 "P71893848":["btTNALB6wIw",0.19],
 "P646298592":["ChdQ3xmTh8s",1.07],
 "P616974692":["GwcyH-aWUc8",2.28],
@@ -363,7 +379,7 @@ const YOUTUBE = {"P71893847":["AqpoaO9672A",0.18],
 "03521":["pM1o65Rd0z8",0.2],
 "03519":["LGz_ehnK2us",1.1]};
 // who each piece opens with on the public site, where their video plays on the page
-const STARS = {"bach-prelude":"P646298592","bach-c-minor":"02571","turkish-march":"05608","k545-1":"05810","moonlight-1":"08956","moonlight-finale":"08902","fur-elise":"P616974692","pathetique-2":"08046","tempest-3":"08431","appassionata-3":"P135874942","schubert-90-2":"GclLSfdhzAQ","schubert-90-4":"GKXDbnJ69jsE","funeral-march":"10102","fantaisie-impromptu":"P396450042","ballade-1":"10999","noc-9-2":"11430","scherzo-2":"11515","polonaise-53":"P64478723","raindrop":"P66745710","etude-10-3":"09496","etude-10-4":"09570","black-key":"09402","winter-wind":"GgLZ4WJiDldU","minute":"P71893847","waltz-64-2":"GbE51SV0Zus","traumerei":"00868","la-campanella":"GsJqQ3CCl5jQ","liebestraum":"P71884731","un-sospiro":"00321","gr-wedding":"03324","reflets":"02986","clair":"03115","scri-8-12":"00474","rach-prelude":"00193","rach-csharp":"00181","ondine":"03501","jeux-deau":"10697","pavane":"10677"};
+const STARS = {"revolutionary":"09429","schubert-impromptu":"P611635","bach-prelude":"P646298592","bach-c-minor":"02571","turkish-march":"05608","k545-1":"05810","moonlight-1":"08956","moonlight-finale":"08902","fur-elise":"P616974692","pathetique-2":"08046","tempest-3":"08431","appassionata-3":"P135874942","schubert-90-2":"GclLSfdhzAQ","schubert-90-4":"GKXDbnJ69jsE","funeral-march":"10102","fantaisie-impromptu":"P396450042","ballade-1":"10999","noc-9-2":"11430","scherzo-2":"11515","polonaise-53":"P64478723","raindrop":"P66745710","etude-10-3":"09496","etude-10-4":"09570","black-key":"09402","winter-wind":"GgLZ4WJiDldU","minute":"P71893847","waltz-64-2":"GbE51SV0Zus","traumerei":"00868","la-campanella":"GsJqQ3CCl5jQ","liebestraum":"P71884731","un-sospiro":"00321","gr-wedding":"03324","reflets":"02986","clair":"03115","scri-8-12":"00474","rach-prelude":"00193","rach-csharp":"00181","ondine":"03501","jeux-deau":"10697","pavane":"10677"};
 const sourceOf = (piece, who) => {
   const y = YOUTUBE[who];
   return { ...(RECORDED[piece + '/' + who] && { real: `audio/${piece}__${who}.mp4` }), ...(y && { yt: y[0], ytAt: y[1], ...(y[2] != null && { ytTail: y[2] }), tube: true }) }; // tube: play the video on the page
