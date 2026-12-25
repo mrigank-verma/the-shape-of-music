@@ -246,7 +246,7 @@ group('cLay', [['two', 'Side by Side'], ['over', 'Superimpose']], () => over ? '
 group('cForm', [['land', 'Landscape'], ['line', 'One Curve']], () => one ? 'line' : 'land', k => { one = k === 'line'; if (R) shapes(); });
 group('cClockMode', [['line', 'Lined Up'], ['own', 'Own Clocks']], () => linedUp ? 'line' : 'own', k => { linedUp = k === 'line'; if (R) { heads(); shapes(); } });
 let camKey = 'angle';
-const markCam = group('cCam', [['angle', 'Angled'], ['above', 'From Above'], ['side', 'From the Side']], () => camKey, k => { camKey = k; [yaw, tilt] = CAMS[k]; zoom = 1; lens = k === 'angle' ? 28 : 5; dirty = true; });
+const markCam = group('cCam', [['angle', 'An Angle'], ['above', 'Above'], ['side', 'The Side']], () => camKey, k => { camKey = k; [yaw, tilt] = CAMS[k]; zoom = 1; lens = k === 'angle' ? 28 : 5; dirty = true; });
 const turn = (y, e) => { yaw += y; tilt = clamp(tilt + e, .03, 1.57); camKey = ''; markCam(); dirty = true; }, scale = f => { zoom = clamp(zoom * f, .6, 4); dirty = true; };
 $('cIn').onclick = () => scale(1.25); $('cOut').onclick = () => scale(.8);
 const view = $('duoView'); let drag = null;

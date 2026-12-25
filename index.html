@@ -47,6 +47,9 @@ button:disabled{opacity:.45;cursor:default}
 #seekbox,.seekbox{flex:1 1 260px;display:flex;gap:12px;align-items:center;font-variant-numeric:tabular-nums}
 #seek,#cSeek{flex:1;height:44px;margin:0;accent-color:var(--piece)}
 .grp{display:flex;flex-wrap:wrap;gap:6px}
+.sets{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:14px 18px;align-items:end;border-top:1px solid var(--rim);padding-top:12px}.set{display:grid;gap:5px}.set>span{font-size:14px;color:var(--dim)}.sets .end{margin-left:auto}
+.set:not(.loose) .grp{flex-wrap:nowrap;gap:0}.set:not(.loose) button{border-radius:0;padding-inline:11px;position:relative}.set:not(.loose) button+button{margin-left:-1px}.set:not(.loose) button:first-child{border-radius:6px 0 0 6px}.set:not(.loose) button:last-child{border-radius:0 6px 6px 0}.set button:hover,.set button:focus-visible{z-index:1}.zoom button{min-width:44px}
+@media(max-width:700px){.sets{gap:12px 16px}.set{flex:1 1 100%}.set:has(#span),.set:has(#cCam){flex:1 1 200px}.set.zoom{flex:0 0 auto}.set:has(#cam){order:1}.sets .end{order:2}.set:not(.loose) button{flex:1 1 auto;padding-inline:8px}.sets .end{margin-left:0;flex:1 1 100%}.sets .end button{flex:1}}
 section .in{padding-block:clamp(32px,5vw,60px)}
 #list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:24px}
 #list button{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;padding:0 0 14px;overflow:hidden;background:var(--card);border:2px solid transparent;font-weight:400;line-height:1.4;color:var(--ink)}
@@ -140,12 +143,14 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:list-item;padding
 <label id="whoBox">Performer<select id="who"></select></label>
 <a class="watch" id="wS" target="_blank" rel="noopener" hidden></a><button id="play">Play</button>
 <div id="seekbox"><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in the piece"><span id="clock"></span></div>
-<button id="pOpen" aria-expanded="false" aria-controls="prac" aria-pressed="false">Practice</button><button id="guideOn" aria-pressed="true">Guide</button><button id="scoreOn" aria-pressed="true">Score</button><button id="full" type="button" aria-pressed="false" hidden>Full Screen</button><button id="share" type="button" hidden>Copy Link</button>
-<div class="grp" id="form" role="group" aria-label="Drawing style"></div>
-<div class="grp" id="span" role="group" aria-label="Length shown"></div>
-<div class="grp" id="cam" role="group" aria-label="Viewpoint"></div>
-<div class="grp" role="group" aria-label="Zoom"><button id="out" aria-label="Zoom out">−</button><button id="inn" aria-label="Zoom in">+</button></div>
-<div id="prac" hidden><div class="grp" id="pSpeed" role="group" aria-label="Speed"></div><div class="grp" id="pHand" role="group" aria-label="Hands"></div><div class="grp" role="group" aria-label="Loop"><button id="pFrom" type="button">Start Loop Here</button><button id="pTo" type="button">End Loop Here</button><button id="pClear" type="button" hidden>Clear Loop</button></div><p id="pNote" role="status"></p></div>
+<div class="grp" role="group" aria-label="Show below the graph"><button id="guideOn" aria-pressed="true">Guide</button><button id="scoreOn" aria-pressed="true">Score</button><button id="pOpen" aria-expanded="false" aria-controls="prac" aria-pressed="false">Practice</button></div>
+<div class="sets">
+<div class="set"><span aria-hidden="true">Style</span><div class="grp" id="form" role="group" aria-label="Drawing style"></div></div>
+<div class="set"><span aria-hidden="true">Length</span><div class="grp" id="span" role="group" aria-label="Length shown"></div></div>
+<div class="set"><span aria-hidden="true">View From</span><div class="grp" id="cam" role="group" aria-label="Viewpoint"></div></div>
+<div class="set zoom"><span aria-hidden="true">Zoom</span><div class="grp" role="group" aria-label="Zoom"><button id="out" aria-label="Zoom out">−</button><button id="inn" aria-label="Zoom in">+</button></div></div>
+<div class="grp end"><button id="full" type="button" aria-pressed="false" hidden>Full Screen</button><button id="share" type="button" hidden>Copy Link</button></div></div>
+<div id="prac" hidden><div class="set"><span aria-hidden="true">Speed</span><div class="grp" id="pSpeed" role="group" aria-label="Speed"></div></div><div class="set"><span aria-hidden="true">Hands</span><div class="grp" id="pHand" role="group" aria-label="Hands"></div></div><div class="set loose"><span aria-hidden="true">Loop</span><div class="grp" role="group" aria-label="Loop"><button id="pFrom" type="button">Start Loop Here</button><button id="pTo" type="button">End Loop Here</button><button id="pClear" type="button" hidden>Clear Loop</button></div></div><p id="pNote" role="status"></p></div>
 </div></div>
 <section id="crowd" hidden><div class="in"><div class="cHead"><div><h2 id="crowdTitle">Every Performance at Once</h2><p id="crowdSum"></p></div><button id="crowdOwn" type="button" aria-pressed="false">Ignore Overall Speed</button></div>
 <p class="ckey"><span><i></i>The Performer You Chose</span><span><i class="o"></i>Everyone Else</span></p>
@@ -179,11 +184,13 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:list-item;padding
 <div class="bar"><div class="in">
 <button id="pA"></button><a class="watch a" id="wA" target="_blank" rel="noopener" hidden></a><button id="pB"></button><a class="watch b" id="wB" target="_blank" rel="noopener" hidden></a>
 <div class="seekbox"><input id="cSeek" type="range" min="0" max="1000" value="0" aria-label="Position in the piece"><span id="cClock"></span></div>
-<button id="cGuideOn" aria-pressed="true">Guide</button><button id="cScoreOn" aria-pressed="true">Score</button><button id="cShare" type="button" hidden>Copy Link</button>
-<div class="grp" id="cLay" role="group" aria-label="Layout"></div><div class="grp" id="cForm" role="group" aria-label="Drawing style"></div>
-<div class="grp" id="cClockMode" role="group" aria-label="Time scale"></div>
-<div class="grp" id="cCam" role="group" aria-label="Viewpoint"></div>
-<div class="grp" role="group" aria-label="Zoom"><button id="cOut" aria-label="Zoom out">−</button><button id="cIn" aria-label="Zoom in">+</button></div>
+<div class="grp" role="group" aria-label="Show below the graph"><button id="cGuideOn" aria-pressed="true">Guide</button><button id="cScoreOn" aria-pressed="true">Score</button></div>
+<div class="sets">
+<div class="set"><span aria-hidden="true">Layout</span><div class="grp" id="cLay" role="group" aria-label="Layout"></div></div><div class="set"><span aria-hidden="true">Style</span><div class="grp" id="cForm" role="group" aria-label="Drawing style"></div></div>
+<div class="set"><span aria-hidden="true">Timing</span><div class="grp" id="cClockMode" role="group" aria-label="Time scale"></div></div>
+<div class="set"><span aria-hidden="true">View From</span><div class="grp" id="cCam" role="group" aria-label="Viewpoint"></div></div>
+<div class="set zoom"><span aria-hidden="true">Zoom</span><div class="grp" role="group" aria-label="Zoom"><button id="cOut" aria-label="Zoom out">−</button><button id="cIn" aria-label="Zoom in">+</button></div></div>
+<div class="grp end"><button id="cShare" type="button" hidden>Copy Link</button></div></div>
 </div></div>
 <section id="diff"><div class="in">
 <div id="dHead"><div><h2>Where They Differ</h2><p id="dSum"></p><p id="dSkip" hidden></p></div><button id="level" aria-pressed="true">Ignore Overall Tempo and Volume</button></div>

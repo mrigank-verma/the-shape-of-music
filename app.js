@@ -371,7 +371,7 @@ const markForm = group('form', [['land', 'Landscape'], ['bars', 'Single Notes'],
 group('span', [[0, 'Whole Piece'], [30, '30 Seconds']], () => span, k => { span = +k; build(true); });
 const CAMS = { angle: [-.42, .55], above: [0, 1.57], side: [0, .03], end: [Math.PI / 2, .05] };
 let camKey = 'angle';
-const markCam = group('cam', [['angle', 'Angled'], ['above', 'From Above'], ['side', 'From the Side'], ['end', 'From the End']], () => camKey, k => { camKey = k; [yaw, tilt] = CAMS[k]; zoom = k === 'end' ? 1.6 : 1; lens = k === 'angle' ? 28 : 5; dirty = true; });
+const markCam = group('cam', [['angle', 'An Angle'], ['above', 'Above'], ['side', 'The Side'], ['end', 'The End']], () => camKey, k => { camKey = k; [yaw, tilt] = CAMS[k]; zoom = k === 'end' ? 1.6 : 1; lens = k === 'angle' ? 28 : 5; dirty = true; });
 const turn = (y, e) => { yaw += y; tilt = clamp(tilt + e, .03, 1.57); camKey = ''; markCam(); $('tip').hidden = true; dirty = true; };
 const scale = f => { zoom = clamp(zoom * f, .6, 4); dirty = true; };
 $('inn').onclick = () => scale(1.25); $('out').onclick = () => scale(.8);
