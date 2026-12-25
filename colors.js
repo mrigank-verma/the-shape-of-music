@@ -2,6 +2,61 @@
 // Hues are OKLCH degrees: 25 red, 60 orange, 85 gold, 150 green, 200 teal, 255 blue, 300 violet, 350 pink.
 // Every ramp has the same steps from dark to light, so a color never makes a piece look louder than another.
 const PIECE_COLOR = {
+  'etude-25-7': [40, 0.1, 65, 0.1],      // varnished cello wood
+  'tuileries': [135, 0.1, 85, 0.12],      // a sunny park in Paris
+  'pagodes': [80, 0.1, 170, 0.07],      // gilded roofs among green trees
+  'mozart-330-2': [20, 0.07, 85, 0.08],      // candlelight on rose silk
+  'schubert-664': [190, 0.05, 70, 0.06],      // evening haze over a pond
+  'bydlo': [55, 0.06, 70, 0.05],      // mud, oak and ox-hide
+  'foreign-lands': [70, 0.09, 50, 0.08],      // an old map in warm sepia
+  'voiles': [205, 0.035, 80, 0.04],      // pale sails in sea mist
+  'anacapri': [245, 0.1, 90, 0.12],      // the blue sea off Capri under a hot sun
+  'gradus': [165, 0.07, 95, 0.09],      // a green schoolroom with sun on the desk
+  'rameau': [330, 0.05, 90, 0.08],      // faded velvet and old gilt
+  'appassionata-2': [50, 0.09, 80, 0.09],      // glowing embers between two fires
+  'prelude-7': [350, 0.08, 60, 0.07],      // a single pale rose
+  'butterfly': [75, 0.13, 45, 0.13],      // orange and gold wings
+  'fantaisie-49': [280, 0.08, 90, 0.09],      // dusk purple with torchlight
+  'tempest-1': [245, 0.05, 190, 0.06],      // the sky just before a storm
+  'prelude-6': [265, 0.06, 45, 0.05],      // rain-dark blue with a dim lamp
+  'sonata-3-4': [10, 0.13, 70, 0.12],      // a galloping ember-red
+  'scherzo-4': [125, 0.09, 95, 0.1],      // spring leaves with sun coming through
+  'ballade-2': [150, 0.07, 85, 0.09],      // a green meadow before the storm
+  'waldstein-3': [92, 0.12, 100, 0.09],      // full daylight, after the first movement’s sunrise
+  'kreisleriana-1': [340, 0.14, 25, 0.13],      // fevered crimson-violet
+  'soiree': [35, 0.12, 60, 0.1],      // red walls of the Alhambra at sunset
+  'noc-15-2': [318, 0.09, 75, 0.07],      // mauve dusk with the first lamps lit
+  'etude-10-1': [215, 0.08, 200, 0.04],      // falling water and spray
+  'prelude-20': [60, 0.02, 60, 0.03],      // ash and stone
+  'scherzo-1': [300, 0.05, 60, 0.09],      // winter night with one candle
+  'mozart-310-3': [15, 0.09, 45, 0.07],      // restless rust
+  'barque': [240, 0.1, 205, 0.07],      // open ocean under a pale sky
+  'isle-joyeuse': [190, 0.11, 95, 0.12],      // a sunlit island in a blue-green sea
+  'jardins': [165, 0.09, 220, 0.06],      // wet leaves and gray rain
+  'mephisto': [28, 0.16, 60, 0.14],      // hellfire
+  'mozart-k475': [305, 0.085, 285, 0.06],      // a dark violet theater curtain
+  'waldstein-1': [80, 0.13, 95, 0.1],      // sunrise, building from a low hum
+  'pathetique-1': [325, 0.13, 350, 0.11],      // the slow movement’s plum, at its most dramatic
+  'appassionata-1': [12, 0.15, 40, 0.13],      // the finale’s crimson, still smoldering
+  'prelude-24': [250, 0.045, 95, 0.05],      // storm-cloud slate with a lightning edge
+  'noc-27-2': [262, 0.12, 330, 0.06],      // deep night blue with a blush at the top
+  'scherzo-3': [18, 0.12, 95, 0.09],      // dark brick, with silver falling over it
+  'ballade-3': [220, 0.1, 70, 0.08],      // clear water with sunlight on it
+  'italian-2': [45, 0.09, 70, 0.07],      // terracotta in evening sun
+  'arabeske': [150, 0.075, 130, 0.06],      // curling leaves, in soft garden green
+  'waltz-18': [8, 0.15, 80, 0.12],      // ballroom rose and chandelier gold
+  'berceuse': [275, 0.075, 60, 0.05],      // a dim blue nursery with a night light
+  'barcarolle': [195, 0.1, 85, 0.09],      // a Venetian lagoon with gold on the water
+  'cathedrale': [205, 0.085, 95, 0.075],      // sea green, with sunlight on stone
+  'rach-gsharp': [232, 0.06, 215, 0.035],      // sleigh bells in falling snow
+  'noc-csharp': [288, 0.1, 300, 0.05],      // candlelight on violet
+  'pathetique-3': [345, 0.13, 15, 0.11],      // its slow movement’s plum, quickened
+  'ballade-4': [62, 0.11, 82, 0.12],      // amber, slow and deep
+  'moonlight-2': [318, 0.075, 345, 0.08],      // a small flower at dusk
+  'moment-musical-3': [30, 0.12, 65, 0.12],      // a painted wooden toy
+  'ocean': [222, 0.13, 200, 0.09],      // deep sea with foam on top
+  'aeolian-harp': [185, 0.075, 170, 0.08],      // wind over grass
+  'prelude-e-minor': [250, 0.045, 240, 0.03],      // rain on a gray day
   'bach-prelude': [82, .115, 92, .12],          // morning light through a window
   'bach-c-minor': [55, .075, 72, .09],          // organ wood
   'turkish-march': [198, .1, 190, .1],          // turquoise, the Turkish stone

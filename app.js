@@ -356,7 +356,7 @@ const noVideo = p => p.noTube === 'slow' ? 'The YouTube video didn’t load' : '
 // what you will hear, in words
 function tell() {
   const how = cur.pcm || cur.levels ? '' : cur.real && !cur.lost ? '. You hear the real recording' : cur.lost ? '. The real recording didn’t load, so you hear a piano playing the same notes' : cur.tube && !cur.noTube ? '. You hear the real recording, played from YouTube' : cur.noTube ? `. ${noVideo(cur)}, so you hear a piano playing the same notes` : cur.ytAt != null ? '. Play uses a piano playing the same notes. The real recording is on YouTube' : '. You hear a piano playing the same notes';
-  $('facts').textContent = `${cur.by}. ${cur.facts}${cur.album ? ', volume estimated from an album' : ''}${how}.`;
+  $('facts').textContent = `${cur.by}. ${cur.facts}${cur.album ? ', volume estimated from a recording' : ''}${how}.`;
 }
 $('play').onclick = () => solo.on ? halt() : start();
 $('seek').oninput = e => { const was = solo.active; halt(); pos = e.target.value / 1000 * cur.len; show(); shift(); dirty = true; if (was) start(); };
@@ -425,7 +425,7 @@ async function go(p, plain) {
 let turnNo = 0, added = [];
 // famous pianists first, led by these, then by what you can hear
 const LEAD_NAMES = ['Yuja Wang', 'Evgeny Kissin', 'Lang Lang', 'Martha Argerich', 'Krystian Zimerman', 'Arthur Rubinstein', 'Daniil Trifonov'], rank = p => (LEAD_NAMES.indexOf(p[1]) + 1) || 99;
-const kinds = (piece, list) => { const k = p => { const s = sourceOf(piece, p[0]); return p[2] ? s.real || s.yt ? 0 : 1 : s.real ? 2 : 3; }; return ['Famous Pianists', 'Famous Pianists, Piano Version Only', 'Competition and Student Recordings', 'Others, Piano Version Only'].map((t, i) => [t, list.filter(p => k(p) === i).sort((a, b) => rank(a) - rank(b))]).filter(g => g[1].length); };
+const kinds = (piece, list) => { const k = p => { const s = sourceOf(piece, p[0]); return p[2] === 1 ? s.real || s.yt ? 0 : 1 : s.real ? 2 : 3; }; return ['Famous Pianists', 'Famous Pianists, Piano Version Only', 'Competition and Student Recordings', 'Others, Piano Version Only'].map((t, i) => [t, list.filter(p => k(p) === i).sort((a, b) => rank(a) - rank(b))]).filter(g => g[1].length); };
 // who a piece opens with where videos play on the page
 const star = p => { const s = STARS[p.id]; return s && s !== p.perf && sourceOf(p.id, s).tube ? s : null; };
 const variants = new Map();
@@ -497,6 +497,10 @@ function mode() {
 }
 $('toCmp').onclick = () => { history.replaceState(null, '', '#compare'); mode(); };
 $('toSolo').onclick = () => { history.replaceState(null, '', cur.id ? '#' + cur.id : location.pathname + location.search); mode(); };
+{ // the size of the library, in words
+  const n = PIECES.length, tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'], ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'], w = n > 19 && n < 100 ? tens[n / 10 | 0] + (n % 10 ? '-' + ones[n % 10] : '') : String(n);
+  $('lTitle').textContent = `${w} Pieces, ${w} Shapes`;
+}
 globalThis.Shape = { roll, noVideo, watch: (piece, time) => watchers.push([piece, time]), state: () => ({ cur, pos, on: solo.on }), leap, perform, barAt: t => score.bar(t), hop: t => { if (solo.hop(t)) { pos = t; show(); shift(); dirty = true; } else leap(t); }, tune: (r, h) => { if (solo.live(r, h)) return; const was = solo.active; halt(); solo.tune(r, h); if (was) start(); }, thumb, kinds, soloId: () => cur.id, soloAdded: list => { added = list; if (String(cur.perf).startsWith('add-') && !added.some(p => p.id === cur.perf)) go(pieces.find(p => p.id === cur.id)); else whoList(); }, still, $, T, W, D, H, LO, HI, clamp, mmss, pitchName, decode, finish, surface, overall, oneCurve: curve, line, free, axes, aim, place, player, read, group, CAMS };
 addEventListener('hashchange', () => { const p = byHash(), q = address()[1]; if (p && (p.id !== cur.id || q.get('who') || q.get('t'))) visit(p, q); mode(); });
 pieces.forEach(card); const stageSize = new ResizeObserver(fit); stageSize.observe($('stage')); fit();
