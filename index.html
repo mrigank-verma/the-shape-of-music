@@ -180,7 +180,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:list-item;padding
 <button id="pA"></button><a class="watch a" id="wA" target="_blank" rel="noopener" hidden></a><button id="pB"></button><a class="watch b" id="wB" target="_blank" rel="noopener" hidden></a>
 <div class="seekbox"><input id="cSeek" type="range" min="0" max="1000" value="0" aria-label="Position in the piece"><span id="cClock"></span></div>
 <button id="cGuideOn" aria-pressed="true">Guide</button><button id="cScoreOn" aria-pressed="true">Score</button><button id="cShare" type="button" hidden>Copy Link</button>
-<div class="grp" id="cLay" role="group" aria-label="Layout"></div>
+<div class="grp" id="cLay" role="group" aria-label="Layout"></div><div class="grp" id="cForm" role="group" aria-label="Drawing style"></div>
 <div class="grp" id="cClockMode" role="group" aria-label="Time scale"></div>
 <div class="grp" id="cCam" role="group" aria-label="Viewpoint"></div>
 <div class="grp" role="group" aria-label="Zoom"><button id="cOut" aria-label="Zoom out">−</button><button id="cIn" aria-label="Zoom in">+</button></div>
@@ -196,6 +196,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:list-item;padding
 <div><h3>Time</h3><p>The start is on the left, the end on the right. Each piece is stretched to the same width, so check the time labels before comparing lengths.</p></div>
 <div><h3>Pitch</h3><p>The full piano keyboard, from the lowest note, A0, at the front to the highest, C8, at the back. Seen from above, it reads like a score.</p></div>
 <div><h3>Volume</h3><p>How hard the pianist struck each key, on the MIDI scale from 0 to 127. The scale is stretched so loud notes tower over quiet ones: twice the number stands four times as high. It tops out at the hardest strikes in each piece, so check the numbers before comparing two pieces. Each piece has its own color, chosen to suit its name. Black is silent and the brightest shade is loudest. C4 on the pitch axis is middle C. Notes that ring on under the pedal are not drawn. For performances transcribed from albums, software estimated the volume and the notes, so expect a few mistakes.</p></div>
+<div><h3>One Curve</h3><p>One Curve folds every note into a single line. It rises with the combined volume of everything being played and moves across the graph with the average pitch. Loud notes count most in both. It is smoothed, so it shows phrases rather than single notes.</p></div>
 <div><h3>Score</h3><p>The gold bar in the sheet music marks the same moment as the gold pane in the graph. Click any note to jump there. Each score is matched to the notes the pianist played, so it follows their pace and their repeats.</p></div>
 <div><h3>Guide</h3><p>Short notes on what to listen for, which change as the music moves. The arrows jump between them. They were drafted with AI from the scores and performances, and a musician hasn’t checked them yet.</p></div>
 <div><h3>Every Performance at Once</h3><p>The average tempo is the average of all the performances here at that moment. With Ignore Overall Speed on, each pianist’s own tempo is evened out first. For performances transcribed from albums the timing is measured by software, so ignore small bumps.</p></div>

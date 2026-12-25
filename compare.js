@@ -1,11 +1,11 @@
 // Compare mode: two performances of one piece, side by side, lined up by align.js.
 if (globalThis.Shape) {
-const { $, T, W, D, H, clamp, mmss, still, decode, finish, surface, line, free, axes, aim, place, player, read, group, CAMS } = Shape;
+const { $, T, W, D, H, clamp, mmss, still, decode, finish, surface, overall, oneCurve, line, free, axes, aim, place, player, read, group, CAMS } = Shape;
 const PIECE = PIECES.map(p => [p.id, `${p.title}, ${p.by}`, ...p.vs]);
 // a menu of pieces, grouped by composer
 Shape.menu = () => [...new Set(PIECES.map(p => p.by))].map(by => { const g = document.createElement('optgroup'); g.label = by; g.append(...PIECES.filter(p => p.by === by).map(p => new Option(p.title, p.id))); return g; });
 const COL = { a: '#a87400', b: '#2673c4' }, mine = [];
-let gl, scene, sides, data, A, B, R, off = 0, range = [0, 1], diffs, level = true, linedUp = true, over = false, pos = 0, sel = null, side = 'a', job = 0, retry = null; // retry: a file that didn't fit the last piece
+let gl, scene, sides, data, A, B, R, off = 0, range = [0, 1], diffs, level = true, linedUp = true, over = false, one = false, pos = 0, sel = null, side = 'a', job = 0, retry = null; // retry: a file that didn't fit the last piece
 let yaw = -.42, tilt = .55, zoom = 1, lens = 28, dirty = true, open = false, size = [0, 0, false];
 const camera = new T.PerspectiveCamera(28, 1, .5, 200);
 const toB = t => R.at(t) + off, toA = t => R.back(t - off);          // a's clock <-> b's clock
@@ -32,9 +32,10 @@ function setup() {
 }
 // Superimposed: each shape gets its performer's colour, so the louder one shows on top.
 const heightsOf = m => { const p = m.geometry.attributes.position, h = new Float32Array(p.count); for (let i = 0; i < h.length; i++) h[i] = p.getY(i); return h; };
-function tint(mesh, k) {
+function tint(mesh, k, least = 0) {
+  mesh.children.forEach(m => m.isMesh && tint(m, k, .45));
   const h = heightsOf(mesh), col = mesh.geometry.attributes.color, dark = new T.Color(0x1a1210), full = new T.Color(k === 'a' ? 0xd69500 : 0x2673c4), pale = new T.Color(k === 'a' ? 0xffcb33 : 0x74b6f5), c = new T.Color();
-  for (let i = 0; i < h.length; i++) { const v = h[i] / H; if (v < .45) c.copy(dark).lerp(full, v / .45); else c.copy(full).lerp(pale, Math.min(1, (v - .45) / .5)); col.setXYZ(i, c.r, c.g, c.b); }
+  for (let i = 0; i < h.length; i++) { const v = Math.max(least, h[i] / H); if (v < .45) c.copy(dark).lerp(full, v / .45); else c.copy(full).lerp(pale, Math.min(1, (v - .45) / .5)); col.setXYZ(i, c.r, c.g, c.b); }
   col.needsUpdate = true;
 }
 // A recording's decibels and a piano's key speeds are different scales: give the recording the same spread of heights.
@@ -42,7 +43,13 @@ function matchHeights(mesh, like) {
   const h = heightsOf(mesh), want = heightsOf(like).sort(), order = Uint32Array.from(h, (_, i) => i).sort((p, q) => h[p] - h[q]), p = mesh.geometry.attributes.position;
   order.forEach((i, r) => p.setY(i, want[Math.round(r / (h.length - 1) * (want.length - 1))])); p.needsUpdate = true; mesh.geometry.computeVertexNormals();
 }
+// the same for a single curve
+function matchCurve(pts, like) {
+  if (like) { const want = like.map(o => o.h).sort((x, y) => x - y); [...pts].sort((x, y) => x.h - y.h).forEach((o, r) => { o.h = want[Math.round(r / (pts.length - 1) * (want.length - 1))]; }); }
+  return pts;
+}
 function shapes() {
+  const pts = [];
   const color = PIECE.find(p => PERFORMANCES[p[0]] === data)[0], peak = PEAK[color], span = [range, range.map(toB)], longest = Math.max(...span.map(([s, e]) => e - s));
   [A, B].forEach((p, i) => {
     const s = sides[i]; let q = p, [a, b] = span[i];
@@ -52,10 +59,10 @@ function shapes() {
       q = snd(p) ? { ...p, warp: toB } : { ...p, notes: p.notes.filter(n => !extra.some(k => n.t > k.bFrom + off && n.t < k.bTo + off)).map(n => { const t = toA(n.t); return { ...n, t, d: Math.max(.02, toA(n.t + n.d) - t) }; }) };
     } else if (!linedUp) b = a + longest;
     s.range = [a, b]; free(s.mesh); free(s.grid); s.mesh?.parent.remove(s.mesh); s.grid?.parent?.remove(s.grid);
-    s.mesh = surface({ ...q, peak, color }, a, b, 320, 220); ({ ticks: s.ticks, grid: s.grid } = axes(a, b, snd(p), size[0] < 760, s.box, snd(p) ? 1 : peak)); (over ? sides[0] : s).root.add(s.mesh); if (!over || !i) s.root.add(s.grid);
+    s.mesh = one ? oneCurve({ ...q, peak, color }, a, b, pts[i] = matchCurve(overall({ ...q, peak }, a, b), i && snd(p) && pts[0])) : surface({ ...q, peak, color }, a, b, 320, 220); ({ ticks: s.ticks, grid: s.grid } = axes(a, b, snd(p), size[0] < 760, s.box, snd(p) ? 1 : peak)); (over ? sides[0] : s).root.add(s.mesh); if (!over || !i) s.root.add(s.grid);
     (over && !linedUp ? sides[0] : s).root.add(s.head, s.mark);
   });
-  if (over) { if (snd(B)) matchHeights(sides[1].mesh, sides[0].mesh); tint(sides[0].mesh, 'a'); tint(sides[1].mesh, 'b'); }
+  if (over) { if (snd(B) && !one) matchHeights(sides[1].mesh, sides[0].mesh); tint(sides[0].mesh, 'a'); tint(sides[1].mesh, 'b'); }
   document.documentElement.style.setProperty('--pair', rampOf(color)[2]); dirty = true;
 }
 function fit() {
@@ -236,6 +243,7 @@ function heads() {
 
 // ---- view controls ----
 group('cLay', [['two', 'Side by Side'], ['over', 'Superimpose']], () => over ? 'over' : 'two', k => { over = k === 'over'; if (!R) return; heads(); fit(); shapes(); });
+group('cForm', [['land', 'Landscape'], ['line', 'One Curve']], () => one ? 'line' : 'land', k => { one = k === 'line'; if (R) shapes(); });
 group('cClockMode', [['line', 'Lined Up'], ['own', 'Own Clocks']], () => linedUp ? 'line' : 'own', k => { linedUp = k === 'line'; if (R) { heads(); shapes(); } });
 let camKey = 'angle';
 const markCam = group('cCam', [['angle', 'Angled'], ['above', 'From Above'], ['side', 'From the Side']], () => camKey, k => { camKey = k; [yaw, tilt] = CAMS[k]; zoom = 1; lens = k === 'angle' ? 28 : 5; dirty = true; });

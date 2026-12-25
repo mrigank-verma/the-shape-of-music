@@ -111,7 +111,42 @@ function bars(p, a, b) {
   });
   m.userData.ns = ns; return m;
 }
-const free = o => { if (o) { root.remove(o); o.geometry.dispose(); o.material.dispose(); o.dispose?.(); } };
+// ---- one curve for the whole texture: the combined volume, at the average pitch of what is being played ----
+// Loud notes count most in both. h: height 0-1, z: across the pitch axis, v: volume 0-1, p: average pitch.
+function overall(p, a, b, n = 420) {
+  const peak = peakOf(p), wide = Math.max(.4, (b - a) / 220), c = Array.from({ length: n }, (_, i) => ({ t: a + (b - a) * i / (n - 1) })), at = t => (t - a) / (b - a) * (n - 1);
+  const V = new Float64Array(n), K = new Float64Array(n), M = new Float64Array(n), Q = new Float64Array(n);
+  if (snd(p)) {
+    const np = 88, g = heights(p, a, b, n, np), s = wide / (b - a) * (n - 1);
+    for (let i = 0; i < n; i++) for (let k = Math.max(0, Math.ceil(i - 3 * s)); k <= Math.min(n - 1, i + 3 * s); k++) {
+      const w = Math.exp(-((k - i) ** 2) / (2 * s * s)); let top = 0;
+      for (let j = 0; j < np; j++) { const x = g[k * np + j], y = w * x ** 8; if (x > top) top = x; M[i] += y * (LO + (HI - LO) * j / (np - 1)); Q[i] += y; }
+      V[i] += w * top; K[i] += w;
+    }
+    c.forEach((o, i) => { o.v = V[i] / K[i]; });
+  } else {
+    const spread = (x, s, f) => { const i0 = at(x.t - 3 * s), i1 = at(x.t + 3 * s); for (let i = Math.max(0, Math.ceil(i0)); i <= Math.min(n - 1, i1); i++) f(i, Math.exp(-((c[i].t - x.t) ** 2) / (2 * s * s))); };
+    for (const x of p.notes) { spread(x, wide, (i, w) => { V[i] += w * x.v ** 4; K[i] += w; }); spread(x, wide * 2.4, (i, w) => { w *= x.v ** 2; M[i] += w * x.p; Q[i] += w; }); }
+    c.forEach((o, i) => { o.v = K[i] > 1e-9 ? (V[i] / K[i]) ** .25 / 127 : null; });
+  }
+  c.forEach((o, i) => { o.p = Q[i] > 1e-9 ? M[i] / Q[i] : null; });
+  for (const k of ['v', 'p']) for (let i = 0; i < n; i++) if (c[i][k] == null) { // between notes: straight on to the next one
+    let l = i - 1, r = i; while (r < n && c[r][k] == null) r++; const x = c[l]?.[k] ?? c[r]?.[k] ?? 0, y = c[r]?.[k] ?? x;
+    for (let q = i; q < r; q++) c[q][k] = x + (y - x) * (q - l) / (r - l);
+  }
+  for (const o of c) { o.h = lift(snd(p) ? o.v : o.v * 127, peak); o.z = pz(o.p); }
+  return c;
+}
+function curve(p, a, b, pts = overall(p, a, b)) {
+  const ink = stopsOf(p.color || p.id), n = pts.length, v = pts.map((o, i) => new T.Vector3(-W / 2 + W * i / (n - 1), o.h * H, o.z)), path = new T.CatmullRomCurve3(v, false, 'centripetal'); path.arcLengthDivisions = 2000;
+  const paint = (geo, least = 0) => { const y = geo.attributes.position, col = new Float32Array(y.count * 3); for (let i = 0; i < y.count; i++) { shade(Math.max(least, clamp(y.getY(i) / H, 0, 1) ** .6), c0, ink); col.set([c0.r, c0.g, c0.b], i * 3); } geo.setAttribute('color', new T.BufferAttribute(col, 3)); return geo; };
+  const m = new T.Mesh(paint(new T.TubeGeometry(path, 1200, .055, 8)), new T.MeshStandardMaterial({ vertexColors: true, roughness: .45 }));
+  const drop = new T.PlaneGeometry(1, 1, n - 1, 1), q = drop.attributes.position; v.forEach((o, i) => { q.setXYZ(i, o.x, o.y, o.z); q.setXYZ(n + i, o.x, 0, o.z); }); // a veil down to the floor, to show where the curve stands
+  m.add(new T.Mesh(paint(drop, .55), new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .6, side: T.DoubleSide, depthWrite: false })));
+  m.add(new T.Line(new T.BufferGeometry().setFromPoints(v.map(o => new T.Vector3(o.x, .012, o.z))), new T.LineBasicMaterial({ color: 0xffe6d0, transparent: true, opacity: .75 }))); // its path on the floor
+  m.userData.pts = pts; return m;
+}
+const free = o => { if (o) { o.children.forEach(k => { k.geometry.dispose(); k.material.dispose(); }); root.remove(o); o.geometry.dispose(); o.material.dispose(); o.dispose?.(); } };
 
 let cur, mesh, grid, pos = 0, form = 'land', span = 0, range = [0, 1], yaw = -.42, tilt = .55, zoom = 1, lens = 28, grow = 1, dirty = true, ticks = [];
 const step = (len, n) => [1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find(s => len / s <= n) || 1200;
@@ -120,7 +155,7 @@ function build(animate) {
   free(mesh);
   const a = span ? Math.min(Math.floor(pos / span) * span, Math.max(0, cur.len - span)) : 0, b = span ? Math.min(cur.len, a + span) : cur.len;
   range = [a, b];
-  mesh = form === 'bars' && cur.notes ? bars(cur, a, b) : surface(cur, a, b, 420, 262);
+  mesh = form === 'line' ? curve(cur, a, b) : form === 'bars' && cur.notes ? bars(cur, a, b) : surface(cur, a, b, 420, 262);
   root.add(mesh);
   free(grid); ({ ticks, grid } = axes(a, b, snd(cur), innerWidth < 600, $('labels'), peakOf(cur))); root.add(grid);
   grow = animate && !still ? 0 : 1; dirty = true;
@@ -332,7 +367,7 @@ function group(id, opts, get, set) {
   const mark = () => { for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === String(get())); };
   $(id).onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) { set(b.dataset.k); mark(); } }; mark(); return mark;
 }
-const markForm = group('form', [['land', 'Landscape'], ['bars', 'Single Notes']], () => form, k => { form = k; build(true); });
+const markForm = group('form', [['land', 'Landscape'], ['bars', 'Single Notes'], ['line', 'One Curve']], () => form, k => { form = k; build(true); });
 group('span', [[0, 'Whole Piece'], [30, '30 Seconds']], () => span, k => { span = +k; build(true); });
 const CAMS = { angle: [-.42, .55], above: [0, 1.57], side: [0, .03], end: [Math.PI / 2, .05] };
 let camKey = 'angle';
@@ -354,11 +389,12 @@ function hover(e) {
   const r = view.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, tip = $('tip');
   if (!mesh || grow < 1) return;
   ray.setFromCamera({ x: x / r.width * 2 - 1, y: 1 - y / r.height * 2 }, camera);
-  const hit = ray.intersectObject(mesh)[0];
+  const hit = ray.intersectObjects([mesh, ...mesh.children.filter(m => m.isMesh)])[0];
   if (!hit || hit.point.y < .06) { tip.hidden = true; return; }
   let t = range[0] + (hit.point.x + W / 2) / W * (range[1] - range[0]), p = Math.round(LO + (D / 2 - hit.point.z) / D * (HI - LO)), v = drop(hit.point.y / H, peakOf(cur)) / (snd(cur) ? 1 : 127);
   if (mesh.userData.ns) { const n = mesh.userData.ns[hit.instanceId]; t = n.t; p = n.p; v = n.v / 127; }
-  tip.innerHTML = `<b>${pitchName(p)}</b>${mmss(t)}, volume ${snd(cur) ? Math.round((v - 1) * 60) + ' dB' : Math.round(v * 127)}`;
+  const pts = mesh.userData.pts; if (pts) { const o = pts[clamp(Math.round((t - range[0]) / (range[1] - range[0]) * (pts.length - 1)), 0, pts.length - 1)]; p = Math.round(o.p); v = o.v; }
+  tip.innerHTML = `<b>${pts ? 'Around ' : ''}${pitchName(p)}</b>${mmss(t)}, ${pts ? 'overall volume' : 'volume'} ${snd(cur) ? Math.round((v - 1) * 60) + ' dB' : Math.round(v * 127)}`;
   tip.hidden = false;
   tip.style.left = clamp(x + 16, 4, r.width - tip.offsetWidth - 4) + 'px'; tip.style.top = clamp(y - tip.offsetHeight - 12, 4, r.height) + 'px';
 }
@@ -366,7 +402,7 @@ function hover(e) {
 // ---- choosing and opening pieces ----
 function choose(p, at = 0) {
   turnNo++; solo.eject(); if (p.noTube === 'slow') p.noTube = null; cur = p; pos = at * p.len; $('tip').hidden = true;
-  if (snd(p)) form = 'land';
+  if (snd(p) && form === 'bars') form = 'land';
   $('form').children[1].disabled = snd(p); markForm();
   document.documentElement.style.setProperty('--piece', rampOf(p.id)[2]);
   $('name').textContent = p.title; tell();
@@ -461,7 +497,7 @@ function mode() {
 }
 $('toCmp').onclick = () => { history.replaceState(null, '', '#compare'); mode(); };
 $('toSolo').onclick = () => { history.replaceState(null, '', cur.id ? '#' + cur.id : location.pathname + location.search); mode(); };
-globalThis.Shape = { roll, noVideo, watch: (piece, time) => watchers.push([piece, time]), state: () => ({ cur, pos, on: solo.on }), leap, perform, barAt: t => score.bar(t), hop: t => { if (solo.hop(t)) { pos = t; show(); shift(); dirty = true; } else leap(t); }, tune: (r, h) => { if (solo.live(r, h)) return; const was = solo.active; halt(); solo.tune(r, h); if (was) start(); }, thumb, kinds, soloId: () => cur.id, soloAdded: list => { added = list; if (String(cur.perf).startsWith('add-') && !added.some(p => p.id === cur.perf)) go(pieces.find(p => p.id === cur.id)); else whoList(); }, still, $, T, W, D, H, LO, HI, clamp, mmss, pitchName, decode, finish, surface, line, free, axes, aim, place, player, read, group, CAMS };
+globalThis.Shape = { roll, noVideo, watch: (piece, time) => watchers.push([piece, time]), state: () => ({ cur, pos, on: solo.on }), leap, perform, barAt: t => score.bar(t), hop: t => { if (solo.hop(t)) { pos = t; show(); shift(); dirty = true; } else leap(t); }, tune: (r, h) => { if (solo.live(r, h)) return; const was = solo.active; halt(); solo.tune(r, h); if (was) start(); }, thumb, kinds, soloId: () => cur.id, soloAdded: list => { added = list; if (String(cur.perf).startsWith('add-') && !added.some(p => p.id === cur.perf)) go(pieces.find(p => p.id === cur.id)); else whoList(); }, still, $, T, W, D, H, LO, HI, clamp, mmss, pitchName, decode, finish, surface, overall, oneCurve: curve, line, free, axes, aim, place, player, read, group, CAMS };
 addEventListener('hashchange', () => { const p = byHash(), q = address()[1]; if (p && (p.id !== cur.id || q.get('who') || q.get('t'))) visit(p, q); mode(); });
 pieces.forEach(card); const stageSize = new ResizeObserver(fit); stageSize.observe($('stage')); fit();
 cur = byHash() || pieces.find(p => p.id === 'funeral-march'); visit(cur, byHash() ? address()[1] : new URLSearchParams()); requestAnimationFrame(frame);
