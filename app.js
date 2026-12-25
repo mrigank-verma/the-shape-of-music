@@ -81,8 +81,8 @@ if (gl) {
 const scene = new T.Scene(), camera = new T.PerspectiveCamera(28, 1, .5, 200), root = new T.Group();
 scene.add(root, new T.HemisphereLight(0xffffff, 0x6a4038, .85));
 const sun = new T.DirectionalLight(0xfff1dc, .85); sun.position.set(-6, 7, 3); scene.add(sun);
-const stops = [[0, 0x1a1210], [.25, 0x521319], [.5, 0xa01c28], [.75, 0xdc3030], [1, 0xff7355]].map(([a, c]) => [a, new T.Color(c)]);
-const shade = (h, out) => { let i = 1; while (i < 4 && h > stops[i][0]) i++; const [a, c] = stops[i - 1], [b, d] = stops[i]; return out.copy(c).lerp(d, clamp((h - a) / (b - a), 0, 1)); };
+const inks = {}, stopsOf = id => inks[id] ||= rampOf(id).map((c, i) => [i / 4, new T.Color(c)]);   // see colors.js
+const shade = (h, out, stops) => { let i = 1; while (i < 4 && h > stops[i][0]) i++; const [a, c] = stops[i - 1], [b, d] = stops[i]; return out.copy(c).lerp(d, clamp((h - a) / (b - a), 0, 1)); };
 const slab = new T.Mesh(new T.BoxGeometry(W, .12, D), new T.MeshStandardMaterial({ color: 0x17100f, roughness: .5 })); slab.position.y = -.075; root.add(slab);
 const line = (pts, color, opacity) => new T.LineSegments(new T.BufferGeometry().setFromPoints(pts.map(p => new T.Vector3(...p))), new T.LineBasicMaterial({ color, transparent: true, opacity }));
 const head = new T.Group();
@@ -93,21 +93,21 @@ root.add(head);
 const post = line([[0, 0, 0], [0, H, 0]], 0x2a1a14, .8); root.add(post);
 const c0 = new T.Color();
 function surface(p, a, b, nt, np) {
-  const g = heights(p, a, b, nt, np), peak = peakOf(p) / (snd(p) ? 1 : 127), geo = new T.PlaneGeometry(1, 1, np - 1, nt - 1), pos = geo.attributes.position, col = new Float32Array(nt * np * 3);
+  const g = heights(p, a, b, nt, np), peak = peakOf(p) / (snd(p) ? 1 : 127), geo = new T.PlaneGeometry(1, 1, np - 1, nt - 1), pos = geo.attributes.position, ink = stopsOf(p.color || p.id), col = new Float32Array(nt * np * 3);
   for (let i = 0, k = 0; i < nt; i++) for (let j = 0; j < np; j++, k++) {
     g[k] = lift(g[k], peak); pos.setXYZ(k, -W / 2 + W * i / (nt - 1), g[k] * H, D / 2 - D * j / (np - 1));
-    shade(g[k] ** .8, c0); col.set([c0.r, c0.g, c0.b], k * 3);
+    shade(g[k] ** .8, c0, ink); col.set([c0.r, c0.g, c0.b], k * 3);
   }
   geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.computeVertexNormals();
   return new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: .55, side: T.DoubleSide }));
 }
 function bars(p, a, b) {
   const ns = p.notes.filter(n => n.t < b && n.t + n.d > a), box = new T.BoxGeometry(1, 1, 1); box.translate(.5, .5, 0);
-  const m = new T.InstancedMesh(box, new T.MeshStandardMaterial({ roughness: .55 }), ns.length), M = new T.Matrix4(), s = W / (b - a), w = D / (HI - LO) * .72;
+  const m = new T.InstancedMesh(box, new T.MeshStandardMaterial({ roughness: .55 }), ns.length), M = new T.Matrix4(), ink = stopsOf(p.id), s = W / (b - a), w = D / (HI - LO) * .72;
   ns.forEach((n, i) => {
     const x0 = Math.max(n.t, a), x1 = Math.min(n.t + n.d, b), h = lift(n.v, peakOf(p));
     M.makeScale(Math.max(.012, (x1 - x0) * s - .006), h * H, w); M.setPosition((x0 - a) * s - W / 2, 0, pz(n.p));
-    m.setMatrixAt(i, M); m.setColorAt(i, shade(h ** .8, c0));
+    m.setMatrixAt(i, M); m.setColorAt(i, shade(h ** .8, c0, ink));
   });
   m.userData.ns = ns; return m;
 }
@@ -368,6 +368,7 @@ function choose(p, at = 0) {
   turnNo++; solo.eject(); if (p.noTube === 'slow') p.noTube = null; cur = p; pos = at * p.len; $('tip').hidden = true;
   if (snd(p)) form = 'land';
   $('form').children[1].disabled = snd(p); markForm();
+  document.documentElement.style.setProperty('--piece', rampOf(p.id)[2]);
   $('name').textContent = p.title; tell();
   $('play').hidden = !!p.levels; whoList(); follow();
   document.querySelectorAll('#list button').forEach(b => b.setAttribute('aria-pressed', b === p.card));

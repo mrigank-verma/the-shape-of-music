@@ -43,7 +43,7 @@ function matchHeights(mesh, like) {
   order.forEach((i, r) => p.setY(i, want[Math.round(r / (h.length - 1) * (want.length - 1))])); p.needsUpdate = true; mesh.geometry.computeVertexNormals();
 }
 function shapes() {
-  const peak = PEAK[PIECE.find(p => PERFORMANCES[p[0]] === data)[0]], span = [range, range.map(toB)], longest = Math.max(...span.map(([s, e]) => e - s));
+  const color = PIECE.find(p => PERFORMANCES[p[0]] === data)[0], peak = PEAK[color], span = [range, range.map(toB)], longest = Math.max(...span.map(([s, e]) => e - s));
   [A, B].forEach((p, i) => {
     const s = sides[i]; let q = p, [a, b] = span[i];
     if (linedUp && i) {
@@ -52,11 +52,11 @@ function shapes() {
       q = snd(p) ? { ...p, warp: toB } : { ...p, notes: p.notes.filter(n => !extra.some(k => n.t > k.bFrom + off && n.t < k.bTo + off)).map(n => { const t = toA(n.t); return { ...n, t, d: Math.max(.02, toA(n.t + n.d) - t) }; }) };
     } else if (!linedUp) b = a + longest;
     s.range = [a, b]; free(s.mesh); free(s.grid); s.mesh?.parent.remove(s.mesh); s.grid?.parent?.remove(s.grid);
-    s.mesh = surface({ ...q, peak }, a, b, 320, 220); ({ ticks: s.ticks, grid: s.grid } = axes(a, b, snd(p), size[0] < 760, s.box, snd(p) ? 1 : peak)); (over ? sides[0] : s).root.add(s.mesh); if (!over || !i) s.root.add(s.grid);
+    s.mesh = surface({ ...q, peak, color }, a, b, 320, 220); ({ ticks: s.ticks, grid: s.grid } = axes(a, b, snd(p), size[0] < 760, s.box, snd(p) ? 1 : peak)); (over ? sides[0] : s).root.add(s.mesh); if (!over || !i) s.root.add(s.grid);
     (over && !linedUp ? sides[0] : s).root.add(s.head, s.mark);
   });
   if (over) { if (snd(B)) matchHeights(sides[1].mesh, sides[0].mesh); tint(sides[0].mesh, 'a'); tint(sides[1].mesh, 'b'); }
-  dirty = true;
+  document.documentElement.style.setProperty('--pair', rampOf(color)[2]); dirty = true;
 }
 function fit() {
   $('duo').classList.toggle('over', over);
