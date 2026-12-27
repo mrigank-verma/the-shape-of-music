@@ -216,19 +216,21 @@ function frame() {
 // ---- the parts of the piece, named along the far edge of the graph ----
 let parts = [], partsFor = null;
 async function sections() {
-  const p = cur, list = globalThis.SECTIONS?.[p.id]; parts = []; partsFor = p; $('parts').replaceChildren(); dirty = true; if (!list || !globalThis.HAS_SCORE?.includes(p.id)) return;
-  try { const d = await scoreBook.open(p.id), pts = d.who[p.perf]; if (!pts || partsFor !== p) return; const want = new Map(list.map(([b, t]) => [d.bars.indexOf(b), t]));
-    let was = -1; for (const [t, i] of pts) { const k = d.pos[i][2]; if (k === was) continue; const back = k < was; was = k; let name = want.get(k); if (!name && back) for (const [b, n] of want) if (b <= k) name = n; if (name && parts.at(-1)?.name !== name) parts.push({ t: parts.length ? t : 0, name }); }
+  const p = cur; parts = []; partsFor = p; $('parts').replaceChildren(); $('parts').hidden = true; dirty = true;
+  try { const l = await partsOf(p.id, p.perf); if (partsFor !== p || !l.length) return; parts = l; $('parts').hidden = false;
     $('parts').replaceChildren(...parts.map(q => { const b = document.createElement('button'); b.type = 'button'; b.textContent = q.name; b.title = 'Jump to ' + mmss(q.t); b.onclick = () => leap(q.t + .01); return q.el = b; })); dirty = true;
   } catch (e) { console.warn(e); }
 }
+// One row, each name above its place in the shape. Names that would collide slide apart; if they can't all fit, the shortest parts step aside.
 function marks() {
-  const [w, h] = size, small = w < 700, [a, b] = range, sz = Math.cos(yaw) >= 0 ? -1 : 1, show = Math.abs(Math.cos(yaw)) > .5; let now = 0; parts.forEach((q, i) => { if (q.t <= pos + .02) now = i; });
-  const rows = [[], [], []]; for (const [i, q] of parts.entries()) {
-    const end = parts[i + 1]?.t ?? cur.len, seen = show && end > a && q.t < b && (!small || i === now); q.el.hidden = !seen; q.el.classList.toggle('on', i === now); if (!seen) continue;
-    v3.set((clamp(q.t, a, b) - a) / (b - a) * W - W / 2, H * 1.02, sz * D / 2).project(camera); const wide = q.el.offsetWidth, x = small ? 8 : clamp((v3.x + 1) / 2 * w, 6, w - wide - 6), top = 8; let k = 0; while (k < 3 && rows[k].some(([l, r]) => x < r + 6 && x + wide > l - 6)) k++;
-    if (k === 3) { q.el.hidden = true; continue; } rows[k].push([x, x + wide]); q.el.style.transform = `translate(${x}px,${top + k * 31}px)`;
-  }
+  if (!parts.length) return; const [w] = size, small = w < 700, [a, b] = range, sz = Math.cos(yaw) >= 0 ? -1 : 1, flat = Math.abs(Math.cos(yaw)) <= .5, gap = 4; let now = 0; parts.forEach((q, i) => { if (q.t <= pos + .02) now = i; });
+  let row = []; parts.forEach((q, i) => { const end = parts[i + 1]?.t ?? cur.len; q.el.hidden = !(end > a && q.t < b && (!small || i === now)); q.el.classList.toggle('on', i === now); if (q.el.hidden) return;
+    const f = (clamp(q.t, a, b) - a) / (b - a); v3.set(f * W - W / 2, H * 1.02, sz * D / 2).project(camera); row.push({ el: q.el, wide: q.el.offsetWidth, x: small ? 0 : flat ? f * w : (v3.x + 1) / 2 * w, keep: i === now ? 1e9 : Math.min(end, b) - Math.max(q.t, a) }); });
+  const room = () => row.reduce((s, q) => s + q.wide + gap, 0) > w - 12;
+  while (row.length > 1 && room()) { const q = row.reduce((m, q) => q.keep < m.keep ? q : m); q.el.hidden = true; row = row.filter(x => x !== q);
+    for (let i = 1; i < row.length; i++) if (row[i].el.textContent === row[i - 1].el.textContent) { const q = row[i].keep < row[i - 1].keep ? row[i] : row[i - 1]; q.el.hidden = true; row = row.filter(x => x !== q); i--; } }
+  row.sort((p, q) => p.x - q.x); let edge = 6; for (const q of row) { q.x = Math.max(q.x, edge); edge = q.x + q.wide + gap; }
+  edge = w - 6; for (const q of [...row].reverse()) { q.x = Math.min(q.x, edge - q.wide); edge = q.x - gap; q.el.style.transform = `translateX(${q.x}px)`; }
 }
 
 // ---- small graphs ----
