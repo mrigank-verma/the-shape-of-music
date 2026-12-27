@@ -25,6 +25,7 @@ const engrave = s => s.replace(/<text\b[^>]*?(?:\/>|>[\s\S]*?<\/text>)/g, t => {
   let at = x + before; return (MARK[mark] ? [mark] : mark.match(/ppp|ff|./g)).map(m => { const g = `<use href="#sc${MARK[m]}" transform="translate(${at}, ${y}) scale(0.72, 0.72)" />`; at += m.length * 330; return MARK[m] ? g : ''; }).join('');
 });
 globalThis.engrave = engrave;
+globalThis.scoreBook = { open: id => open(id), glyphs: d => glyphs(d) };   // also used by passage.js
 // note heads, clefs and so on are shared by every piece: add the ones not on the page yet
 let shelf; const glyphs = d => {
   if (!shelf) { shelf = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); shelf.setAttribute('class', 'glyphs'); shelf.setAttribute('aria-hidden', 'true'); document.body.append(shelf); }

@@ -2,6 +2,11 @@
 // Hues are OKLCH degrees: 25 red, 60 orange, 85 gold, 150 green, 200 teal, 255 blue, 300 violet, 350 pink.
 // Every ramp has the same steps from dark to light, so a color never makes a piece look louder than another.
 const PIECE_COLOR = {
+  'consolation-3': [330, 0.05, 260, 0.06],      // soft mauve evening light
+  'evocacion': [8, 0.09, 295, 0.07],      // a Spanish garden at violet dusk
+  'brahms-118-2': [48, 0.09, 25, 0.08],      // late autumn leaves by lamplight
+  'june': [230, 0.09, 150, 0.07],      // a river on a northern summer night
+  'gymnopedie': [215, 0.035, 75, 0.05],      // pale stone under a still gray sky
   'etude-25-7': [40, 0.1, 65, 0.1],      // varnished cello wood
   'tuileries': [135, 0.1, 85, 0.12],      // a sunny park in Paris
   'pagodes': [80, 0.1, 170, 0.07],      // gilded roofs among green trees

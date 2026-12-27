@@ -211,7 +211,24 @@ function frame() {
   mesh.scale.y = Math.max(.001, 1 - (1 - grow) ** 3);
   head.position.x = (clamp(pos, ...range) - range[0]) / (range[1] - range[0]) * W - W / 2;
   aim(camera, size[0] / size[1], yaw, tilt, zoom, lens); place(...size, { box: $('labels'), ticks, camera, yaw, post }); gl.render(scene, camera);
-  dirty = grow < 1;
+  marks(); dirty = grow < 1;
+}
+// ---- the parts of the piece, named along the far edge of the graph ----
+let parts = [], partsFor = null;
+async function sections() {
+  const p = cur, list = globalThis.SECTIONS?.[p.id]; parts = []; partsFor = p; $('parts').replaceChildren(); dirty = true; if (!list || !globalThis.HAS_SCORE?.includes(p.id)) return;
+  try { const d = await scoreBook.open(p.id), pts = d.who[p.perf]; if (!pts || partsFor !== p) return; const want = new Map(list.map(([b, t]) => [d.bars.indexOf(b), t]));
+    let was = -1; for (const [t, i] of pts) { const k = d.pos[i][2]; if (k === was) continue; const back = k < was; was = k; let name = want.get(k); if (!name && back) for (const [b, n] of want) if (b <= k) name = n; if (name && parts.at(-1)?.name !== name) parts.push({ t: parts.length ? t : 0, name }); }
+    $('parts').replaceChildren(...parts.map(q => { const b = document.createElement('button'); b.type = 'button'; b.textContent = q.name; b.title = 'Jump to ' + mmss(q.t); b.onclick = () => leap(q.t + .01); return q.el = b; })); dirty = true;
+  } catch (e) { console.warn(e); }
+}
+function marks() {
+  const [w, h] = size, small = w < 700, [a, b] = range, sz = Math.cos(yaw) >= 0 ? -1 : 1, show = Math.abs(Math.cos(yaw)) > .5; let now = 0; parts.forEach((q, i) => { if (q.t <= pos + .02) now = i; });
+  const rows = [[], [], []]; for (const [i, q] of parts.entries()) {
+    const end = parts[i + 1]?.t ?? cur.len, seen = show && end > a && q.t < b && (!small || i === now); q.el.hidden = !seen; q.el.classList.toggle('on', i === now); if (!seen) continue;
+    v3.set((clamp(q.t, a, b) - a) / (b - a) * W - W / 2, H * 1.02, sz * D / 2).project(camera); const wide = q.el.offsetWidth, x = small ? 8 : clamp((v3.x + 1) / 2 * w, 6, w - wide - 6), top = 8; let k = 0; while (k < 3 && rows[k].some(([l, r]) => x < r + 6 && x + wide > l - 6)) k++;
+    if (k === 3) { q.el.hidden = true; continue; } rows[k].push([x, x + wide]); q.el.style.transform = `translate(${x}px,${top + k * 31}px)`;
+  }
 }
 
 // ---- small graphs ----
@@ -407,7 +424,7 @@ function choose(p, at = 0) {
   $('name').textContent = p.title; tell();
   $('play').hidden = !!p.levels; whoList(); follow();
   document.querySelectorAll('#list button').forEach(b => b.setAttribute('aria-pressed', b === p.card));
-  show(); build(true); for (const w of watchers) w[0]();
+  show(); build(true); sections(); for (const w of watchers) w[0]();
 }
 // open a piece from the list: fetch its notes the first time
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(Error('Not loaded')); }; document.body.append(s); });
@@ -496,7 +513,7 @@ function mode() {
 }
 $('toCmp').onclick = () => { history.replaceState(null, '', '#compare'); mode(); };
 $('toSolo').onclick = () => { history.replaceState(null, '', cur.id ? '#' + cur.id : location.pathname + location.search); mode(); };
-globalThis.Shape = { roll, noVideo, watch: (piece, time) => watchers.push([piece, time]), state: () => ({ cur, pos, on: solo.on }), leap, perform, barAt: t => score.bar(t), hop: t => { if (solo.hop(t)) { pos = t; show(); shift(); dirty = true; } else leap(t); }, tune: (r, h) => { if (solo.live(r, h)) return; const was = solo.active; halt(); solo.tune(r, h); if (was) start(); }, thumb, kinds, soloId: () => cur.id, soloAdded: list => { added = list; if (String(cur.perf).startsWith('add-') && !added.some(p => p.id === cur.perf)) go(pieces.find(p => p.id === cur.id)); else whoList(); }, still, $, T, W, D, H, LO, HI, clamp, mmss, pitchName, decode, finish, surface, overall, oneCurve: curve, line, free, axes, aim, place, player, read, group, CAMS };
+globalThis.Shape = { version: (id, who) => variant(pieces.find(p => p.id === id), who), hush: but => players.forEach(p => { if (p !== but) p.stop(); }), roll, noVideo, watch: (piece, time) => watchers.push([piece, time]), state: () => ({ cur, pos, on: solo.on }), leap, perform, barAt: t => score.bar(t), hop: t => { if (solo.hop(t)) { pos = t; show(); shift(); dirty = true; } else leap(t); }, tune: (r, h) => { if (solo.live(r, h)) return; const was = solo.active; halt(); solo.tune(r, h); if (was) start(); }, thumb, kinds, soloId: () => cur.id, soloAdded: list => { added = list; if (String(cur.perf).startsWith('add-') && !added.some(p => p.id === cur.perf)) go(pieces.find(p => p.id === cur.id)); else whoList(); }, still, $, T, W, D, H, LO, HI, clamp, mmss, pitchName, decode, finish, surface, overall, oneCurve: curve, line, free, axes, aim, place, player, read, group, CAMS };
 addEventListener('hashchange', () => { const p = byHash(), q = address()[1]; if (p && (p.id !== cur.id || q.get('who') || q.get('t'))) visit(p, q); mode(); });
 const stageSize = new ResizeObserver(fit); stageSize.observe($('stage')); fit();
 cur = byHash() || pieces.find(p => p.id === 'ballade-1'); visit(cur, byHash() ? address()[1] : new URLSearchParams()); requestAnimationFrame(frame);
