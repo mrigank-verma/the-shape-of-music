@@ -228,11 +228,10 @@ function thumb(p, canvas) {
 const own = document.createElement('div'); own.id = 'own';
 own.innerHTML = '<h3>See the Shape of Your Own Music</h3><p id="note">Open a MIDI, MP3 or WAV file, or drop one here. It stays in your browser.</p><label class="file">Choose a File<input type="file" id="file" accept=".mid,.midi,audio/*"></label>';
 $('list').append(own);
-function card(p) {
-  const b = document.createElement('button'), c = document.createElement(p.id ? 'img' : 'canvas'), h = document.createElement('h3'), s = document.createElement('p');
+function card(p) { // a music file someone opened
+  const b = document.createElement('button'), c = document.createElement('canvas'), h = document.createElement('h3'), s = document.createElement('p');
   h.textContent = p.title; s.textContent = `${p.by}, ${mmss(p.len)}`; b.append(c, h, s); b.setAttribute('aria-pressed', false);
-  b.onclick = () => { if (p.id) history.replaceState(null, '', '#' + p.id); go(p).then(() => { if (p.hit && cur.id === p.id && p.hit !== cur.perf) perform(p.hit); }); $('stage').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); };
-  if (p.id) { c.src = `thumbs/${p.id}.webp`; c.alt = ''; c.loading = 'lazy'; c.width = 640; c.height = 360; }
+  b.onclick = () => { go(p); $('stage').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); };
   p.card = b; own.before(b); return c;
 }
 
@@ -441,7 +440,7 @@ function whoList() {
 const rolls = {}, roll = id => rolls[id] ||= script(`performers/${id}.js`).catch(e => { delete rolls[id]; throw e; });
 async function variant(base, id) {
   const key = base.id + '/' + id; if (variants.has(key)) return variants.get(key);
-  const v = { id: base.id, title: base.title, by: base.by, card: base.card, perf: id }, a = added.find(p => p.id === id);
+  const v = { id: base.id, title: base.title, by: base.by, perf: id }, a = added.find(p => p.id === id);
   if (a) { if (!a.ready) { await a.fetch(); a.ready = true; } Object.assign(v, { yt: a.yt, len: a.len }, a.levels ? { levels: a.levels, start: a.start, facts: `${mmss(a.len)} long, drawn from a sound recording` } : { notes: a.notes }); }
   else { await roll(base.id); const q = PERFORMANCES[base.id].list.find(p => p.id === id); v.notes = typeof q.notes === 'string' ? decode(q.notes) : q.notes; v.album = !!ROSTER[base.id].list.find(p => p[0] === id)[2]; Object.assign(v, sourceOf(base.id, id)); }
   variants.set(key, v.notes ? finish(v) : v); return v;
@@ -497,29 +496,9 @@ function mode() {
 }
 $('toCmp').onclick = () => { history.replaceState(null, '', '#compare'); mode(); };
 $('toSolo').onclick = () => { history.replaceState(null, '', cur.id ? '#' + cur.id : location.pathname + location.search); mode(); };
-{ // the size of the library, in words
-  const n = PIECES.length, tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'], ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'], w = n > 19 && n < 100 ? tens[n / 10 | 0] + (n % 10 ? '-' + ones[n % 10] : '') : String(n);
-  $('lTitle').textContent = `${w} Pieces, ${w} Shapes`;
-}
 globalThis.Shape = { roll, noVideo, watch: (piece, time) => watchers.push([piece, time]), state: () => ({ cur, pos, on: solo.on }), leap, perform, barAt: t => score.bar(t), hop: t => { if (solo.hop(t)) { pos = t; show(); shift(); dirty = true; } else leap(t); }, tune: (r, h) => { if (solo.live(r, h)) return; const was = solo.active; halt(); solo.tune(r, h); if (was) start(); }, thumb, kinds, soloId: () => cur.id, soloAdded: list => { added = list; if (String(cur.perf).startsWith('add-') && !added.some(p => p.id === cur.perf)) go(pieces.find(p => p.id === cur.id)); else whoList(); }, still, $, T, W, D, H, LO, HI, clamp, mmss, pitchName, decode, finish, surface, overall, oneCurve: curve, line, free, axes, aim, place, player, read, group, CAMS };
 addEventListener('hashchange', () => { const p = byHash(), q = address()[1]; if (p && (p.id !== cur.id || q.get('who') || q.get('t'))) visit(p, q); mode(); });
-pieces.forEach(card); const stageSize = new ResizeObserver(fit); stageSize.observe($('stage')); fit();
+const stageSize = new ResizeObserver(fit); stageSize.observe($('stage')); fit();
 cur = byHash() || pieces.find(p => p.id === 'ballade-1'); visit(cur, byHash() ? address()[1] : new URLSearchParams()); requestAnimationFrame(frame);
-// ---- finding a piece ----
-const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f’'.]/g, '').replace(/[^a-z0-9]+/gi, ' ').toLowerCase().trim();
-const count = {}; for (const p of pieces) { count[p.by] = (count[p.by] || 0) + 1; p.words = ' ' + plain(`${p.title} ${p.by} ${p.aka}`); p.folk = ROSTER[p.id].list.map(q => [' ' + plain(q[1]), q]); }
-$('fBy').append(new Option(`All Composers (${pieces.length})`, ''), ...Object.entries(count).map(([n, k]) => new Option(`${n} (${k})`, n)));
-function sift() {
-  const words = plain($('fText').value).split(' ').filter(Boolean), by = $('fBy').value; let n = 0;
-  for (const p of pieces) {
-    const left = words.filter(w => !p.words.includes(' ' + w)), who = left.length ? p.folk.filter(([f]) => left.every(w => f.includes(' ' + w))) : [];
-    const on = (!by || p.by === by) && (!left.length || who.length > 0); p.card.hidden = !on; if (on) n++; p.hit = who[0]?.[1][0]; // searched by performer: open that performer
-    p.card.lastChild.textContent = p.by + (on && who.length ? `. Played by ${who.length > 2 ? who.length + ' matching performers' : who.map(f => f[1][1]).join(' and ')}` : `, ${mmss(p.len)}${p.real ? ', real recording' : ''}`);
-  }
-  $('fNote').textContent = n === pieces.length ? '' : n ? `${n} of ${pieces.length} pieces` : 'No pieces match. Try fewer words or another composer, or suggest the piece.';
-  $('fClear').hidden = !words.length && !by;
-}
-$('fText').oninput = $('fBy').onchange = sift; $('fFind').onsubmit = e => e.preventDefault();
-$('fClear').onclick = () => { $('fText').value = $('fBy').value = ''; sift(); $('fText').focus(); }; sift();
 }
 }

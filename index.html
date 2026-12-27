@@ -55,7 +55,6 @@ section .in{padding-block:clamp(32px,5vw,60px)}
 #list button{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;padding:0 0 14px;overflow:hidden;background:var(--card);border:2px solid transparent;font-weight:400;line-height:1.4;color:var(--ink)}
 #list button:hover{border-color:var(--soft)}#list button[aria-pressed=true]{border-color:var(--piece)}
 #list canvas,#list img{display:block;width:100%;height:auto;aspect-ratio:16/9}
-#fFind{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin-top:22px}#fFind label{display:grid;gap:4px;font-weight:600;font-size:17px;flex:0 1 240px}#fFind label:first-child{flex:1 1 280px;max-width:460px}#fText{font:18px "EB Garamond",Garamond,Georgia,serif;color:var(--ink);background:var(--linen);border:1px solid var(--rim);border-radius:3px;min-height:44px;padding:0 12px;width:100%}#fText::placeholder{color:#6f5c50;text-transform:lowercase}#fText::-webkit-search-cancel-button{display:none}#fNote{padding-block:9px;color:var(--soft)}#fNote:empty{display:none}
 #list h3,#list p{padding-inline:14px}#list p{color:var(--soft);margin-top:3px}
 #own{grid-column:1/-1;border:2px dashed var(--rim);border-radius:3px;padding:18px;display:flex;flex-direction:column;gap:12px;justify-content:center;align-items:start}
 #own.over{border-color:var(--focus)}#own p{padding:0}#own h3{padding:0}
@@ -157,8 +156,8 @@ button[aria-pressed=true]{background:var(--fg)}
 .set>span{font:italic 500 16px "Bodoni Moda",Didot,Georgia,serif}
 #like{background:#f1dcbb}
 section:has(#lHead){background:linear-gradient(var(--deep),var(--deeper));border-block:3px double var(--brass)}
-#fFind input,#fFind select,#sug,#list button,#own{--ink:#2a1a14;--fg:#2a1a14;--soft:#5a463c;--dim:#5a463c;--rim:#97795c;--edge:#d9b99b;--linen:#faf0e6;--inv:#fff6e6;color:var(--ink)}
-#fFind input,#fFind select{background:#faf0e6}#own{background:var(--card)}#own .file{background:#2a1a14;color:#fff6e6}
+#sug,#list button,#own{--ink:#2a1a14;--fg:#2a1a14;--soft:#5a463c;--dim:#5a463c;--rim:#97795c;--edge:#d9b99b;--linen:#faf0e6;--inv:#fff6e6;color:var(--ink)}
+#own{background:var(--card)}#own .file{background:#2a1a14;color:#fff6e6}
 #list button{border:1px solid var(--brass);box-shadow:0 10px 24px -14px #000c;transition:transform .2s}#list button:hover{transform:translateY(-3px);border-color:#f6e2b6}#list button[aria-pressed=true]{border-color:#f6d98f;outline:2px solid #f6d98f}#list button:focus-visible{outline:3px solid #f3d083}
 #list h3{font-size:22px;margin-top:12px}
 #how h3{font-size:24px;font-style:italic;font-weight:500;padding-top:12px;border-top:1px solid var(--brass)}
@@ -167,17 +166,17 @@ footer{background:var(--deeper)}
 .score{border-top:1px solid var(--brass)}
 @media(max-width:700px){header p{font-size:18px}.guide p{font-size:18px}.set:not(.loose) button{padding-inline:6px}#list h3{font-size:19px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-#modes{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px 20px}#mode{flex-basis:auto}#luck{border-style:dashed}
-.pk{flex:1.6 1 280px;display:grid;gap:4px;font-weight:600;font-size:17px}#cPick{display:flex;align-items:center;gap:10px;width:100%;padding:0 34px 0 4px;background:var(--linen);font-size:18px;font-weight:400;text-align:left;position:relative}#cPick img{width:62px;height:35px;object-fit:cover;border-radius:2px;flex:none}#cPick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#cPick::after{content:"";position:absolute;right:14px;top:50%;width:8px;height:8px;border:solid;border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg)}
+.br{flex:0 0 100%;height:0;margin-top:-14px}#modes{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px 20px}#mode{flex-basis:auto}#sPick{flex:0 1 430px;margin-left:auto;background:#faf0e6;color:#2a1a14;border-color:var(--brass)}#luck{border-style:dashed}
+.pk{flex:1.6 1 280px;display:grid;gap:4px;font-weight:600;font-size:17px}.pick{display:flex;align-items:center;gap:10px;width:100%;padding:0 34px 0 4px;background:var(--linen);font-size:18px;font-weight:400;text-align:left;position:relative}.pick img{width:62px;height:35px;object-fit:cover;border-radius:2px;flex:none}.pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pick::after{content:"";position:absolute;right:14px;top:50%;width:8px;height:8px;border:solid;border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg)}
 #pick{width:min(1100px,calc(100vw - 32px));height:min(860px,calc(100dvh - 32px));max-width:none;max-height:none;padding:0;border:1px solid var(--brass);border-radius:4px;background:var(--bg);color:var(--ink);overflow:hidden}#pick[open]{display:flex;flex-direction:column}#pick::backdrop{background:#170a0acc}
 #pkForm{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 16px;align-items:center;padding:18px 22px 14px;background:var(--deep);border-bottom:3px double var(--brass);--ink:#fff3dc;--fg:#fff3dc;--rim:#b8924f;--focus:#f3d083;color:#fff3dc}#pkForm h2{font-size:clamp(26px,3vw,36px)}
 #pkText{grid-column:1/-1;font:18px "EB Garamond",Garamond,Georgia,serif;color:#2a1a14;background:#faf0e6;border:1px solid var(--brass);border-radius:3px;min-height:46px;padding:0 12px;width:100%}#pkText::placeholder{color:#6f5c50;text-transform:lowercase}#pkBy{grid-column:1/-1}#pkBy button{padding:0 12px}#pkBy button[aria-pressed=true]{background:#f6e2b6;border-color:#f6e2b6;color:#24120e}#pkNote{grid-column:1/-1;color:#e8d6b8;font-size:16px}
 #pkRows{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 22px 26px;position:relative}#pkRows h3{font-size:26px;font-style:italic;font-weight:500;margin:20px 0 10px}.pkGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:12px}
 .pkGrid button{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;padding:0 0 10px;background:var(--card);border-color:var(--edge);color:var(--ink);font-weight:400;overflow:hidden;line-height:1.25}.pkGrid button:hover{border-color:var(--ink)}.pkGrid button[aria-pressed=true]{background:var(--card);color:var(--ink);border-color:var(--ga);outline:3px solid var(--ga)}.pkGrid img{display:block;width:100%;height:auto;aspect-ratio:16/9}.pkGrid b,.pkGrid small{padding-inline:10px}.pkGrid b{font-size:18px;font-weight:600}.pkGrid small{font-size:15px;color:var(--soft);margin-top:2px}
-@media(max-width:700px){#pick{width:100vw;height:100dvh;border:0;border-radius:0}#pkForm{padding:12px 16px;gap:10px}#pkBy{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:3px 16px;scrollbar-width:none}#pkBy button{flex:none}#pkRows{padding-inline:16px}.pkGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.pkGrid b{font-size:17px}}
+@media(max-width:700px){#sPick{flex:1 1 180px;margin:0}#modes{gap:8px}#pick{width:100vw;height:100dvh;border:0;border-radius:0}#pkForm{padding:12px 16px;gap:10px}#pkBy{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:3px 16px;scrollbar-width:none}#pkBy button{flex:none}#pkRows{padding-inline:16px}.pkGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.pkGrid b{font-size:17px}}
 </style></head><body>
 <header><div class="in"><h1>The Shape of Music</h1><p>Every piece is a landscape: time runs along it, pitch runs across it, and volume is its height. Drag to turn it.</p>
-<div id="modes"><div class="grp" id="mode" role="group" aria-label="Mode"><button id="toSolo" aria-pressed="true">One Piece</button><button id="toCmp" aria-pressed="false">Compare Performers</button></div><button id="luck" type="button">Surprise Me</button></div></div></header>
+<div id="modes"><div class="grp" id="mode" role="group" aria-label="Mode"><button id="toSolo" aria-pressed="true">One Piece</button><button id="toCmp" aria-pressed="false">Compare Performers</button></div><button id="sPick" class="pick" type="button" aria-haspopup="dialog"></button><button id="luck" type="button">Surprise Me</button></div></div></header>
 <main>
 <div id="solo">
 <div id="stage"><canvas id="view" tabindex="0" role="img" aria-label="3D graph of the selected piece"></canvas><div id="labels" aria-hidden="true"></div><div id="tip" hidden></div><div id="msg" role="status">Drawing the shape…</div></div>
@@ -186,7 +185,7 @@ footer{background:var(--deeper)}
 <div id="bar"><div class="in">
 <div id="now"><h2 id="name"></h2><p id="facts" role="status"></p></div>
 <label id="whoBox">Performer<select id="who"></select></label>
-<a class="watch" id="wS" target="_blank" rel="noopener" hidden></a><button id="play">Play</button>
+<a class="watch" id="wS" target="_blank" rel="noopener" hidden></a><i class="br"></i><button id="play">Play</button>
 <div id="seekbox"><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in the piece"><span id="clock"></span></div>
 <div class="grp" role="group" aria-label="Show below the graph"><button id="guideOn" aria-pressed="true">Guide</button><button id="scoreOn" aria-pressed="true">Score</button><button id="pOpen" aria-expanded="false" aria-controls="prac" aria-pressed="false">Practice</button></div>
 <div class="sets">
@@ -203,19 +202,18 @@ footer{background:var(--deeper)}
 <p class="dim">Higher is faster, lower is slower. Choose a line to hear that pianist from that moment.</p>
 <details><summary>All Performers, Fastest First</summary><div class="tw"><table><thead><tr><th>Performer</th><th>Overall Tempo</th><th>Strays from Average Pacing By</th></tr></thead><tbody id="crowdRows"></tbody></table></div></details></div></section>
 <section id="like" hidden><div class="in"><h2>Similar Shapes</h2><p id="alikeNote"></p><p class="ckey"><span><i class="k"></i>This Piece</span><span><i class="f"></i>The Similar One</span></p><div id="alike"></div></div></section>
-<section><div class="in"><div id="lHead"><h2 id="lTitle">Every Piece Has a Shape</h2><button id="sOpen" type="button" aria-expanded="false" aria-controls="sug">Suggest a Piece</button></div>
+<section><div class="in"><div id="lHead"><h2>Don’t See Your Piece?</h2><button id="sOpen" type="button" aria-expanded="false" aria-controls="sug">Suggest a Piece</button></div>
 <div id="sug" hidden><form id="sForm"><fieldset>
 <label>Piece<input id="sPiece" required maxlength="120" autocomplete="off"></label>
 <label>Composer<input id="sBy" required maxlength="80" autocomplete="off"></label>
 <label>Performer, If You Have One in Mind<input id="sWho" maxlength="80" autocomplete="off"></label>
 <button id="sGo">Continue on GitHub</button></fieldset><p id="sNote" role="status"></p></form>
 <div><h3>How It Works</h3><p id="sHow">Your suggestion opens on GitHub, already filled in, and you press the green button there to send it. You need a free GitHub account. Suggestions are public and show your GitHub username.</p><p id="sSeen"><a href="https://github.com/mrigank-verma/the-shape-of-music/issues?q=is%3Aissue+suggestion" target="_blank" rel="noopener">See What Others Have Suggested</a></p></div></div>
-<form id="fFind" role="search"><label>Search<input id="fText" type="search" autocomplete="off" placeholder="Piece, Composer or Performer"></label><label>Composer<select id="fBy"></select></label><button id="fClear" type="button" hidden>Clear</button><p id="fNote" role="status"></p></form>
 <div id="list"></div></div></section>
 </div>
 <div id="cmp" hidden>
 <div class="in" id="picks">
-<div class="pk"><span>Piece</span><button id="cPick" type="button" aria-haspopup="dialog"></button><select id="cPiece" hidden></select></div>
+<div class="pk"><span>Piece</span><button id="cPick" class="pick" type="button" aria-haspopup="dialog"></button><select id="cPiece" hidden></select></div>
 <label><span><i class="sw a"></i>First Performer</span><select id="cA"></select></label>
 <label><span><i class="sw b"></i>Second Performer</span><select id="cB"></select></label>
 <button id="cSwap">Swap</button>
@@ -249,7 +247,7 @@ footer{background:var(--deeper)}
 <div><h3>Pitch</h3><p>The full piano keyboard, from the lowest note, A0, at the front to the highest, C8, at the back. Seen from above, it reads like a score.</p></div>
 <div><h3>Volume</h3><p>How hard the pianist struck each key, on the MIDI scale from 0 to 127. The scale is stretched so loud notes tower over quiet ones: twice the number stands four times as high. It tops out at the hardest strikes in each piece, so check the numbers before comparing two pieces. Each piece has its own color, chosen to suit its name. Black is silent and the brightest shade is loudest. C4 on the pitch axis is middle C. Notes that ring on under the pedal are not drawn. For performances transcribed from albums, software estimated the volume and the notes, so expect a few mistakes.</p></div>
 <div><h3>One Curve</h3><p>One Curve folds every note into a single line. It rises with the combined volume of everything being played and moves across the graph with the average pitch. Loud notes count most in both. It is smoothed, so it shows phrases rather than single notes.</p></div>
-<div><h3>Score</h3><p>The gold bar in the sheet music marks the same moment as the gold pane in the graph. Click any note to jump there. Each score is matched to the notes the pianist played, so it follows their pace and their repeats.</p></div>
+<div><h3>Score</h3><p>The gold bar in the sheet music marks the same moment as the gold pane in the graph. Click any note to jump there. Written directions such as “crescendo” are left out, and the symbols stay. Each score is matched to the notes the pianist played, so it follows their pace and their repeats.</p></div>
 <div><h3>Guide</h3><p>Short notes on what to listen for, which change as the music moves. The arrows jump between them. They were drafted with AI from the scores and performances, and a musician hasn’t checked them yet.</p></div>
 <div><h3>Every Performance at Once</h3><p>The average tempo is the average of all the performances here at that moment. With Ignore Overall Speed on, each pianist’s own tempo is evened out first. For performances transcribed from albums the timing is measured by software, so ignore small bumps.</p></div>
 <div><h3>Similar Shapes</h3><p>Pieces are matched by where they grow louder and softer from start to finish, averaged over their performers. Key, tempo and melody play no part.</p></div>
