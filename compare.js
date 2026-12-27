@@ -190,7 +190,7 @@ const find = v => v.startsWith('mine') ? mine[+v.slice(4)] : v.startsWith('add-'
 async function piece(id, a, b) {
   const n = ++job; sound.stop(); say('Loading the performances…');
   try { await load(id); } catch { say('Couldn’t load the performances. Check your connection and choose the piece again.'); return; }
-  if (n !== job) return; const d = PIECE.find(p => p[0] === id); data = PERFORMANCES[id]; data.title ||= d[1]; $('cPiece').value = id; options(a || d[2], b || d[3]); await compare();
+  if (n !== job) return; const d = PIECE.find(p => p[0] === id); data = PERFORMANCES[id]; data.title ||= d[1]; $('cPiece').value = id; Shape.picked?.(id); options(a || d[2], b || d[3]); await compare();
 }
 async function compare() {
   const n = ++job; sound.eject(); say('Lining up the two performances…'); await rest(); if (n !== job) return;
