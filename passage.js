@@ -81,7 +81,7 @@ function look() {
 }
 function step() {
   if (!now || now.stage !== 'on') return; const p = now.p, r = p.run;
-  if ($('solo').hidden) { stop(); return; }
+  if ($('cmp').hidden) { stop(); return; }
   if (!me.on) { if (!me.active) { stop(); return; } tick = requestAnimationFrame(step); return; }           // paused in the video itself, or silenced by something else
   const t = now.pos = me.now(); if (t >= r.to + .12 || me.quiet()) { if (now.chain && now.row + 1 < R.shown.length) play(now.row + 1, true); else { const all = now.chain; stop(); if (all) say('That was everyone.'); } return; }
   let i = 0; while (i + 1 < r.bars.length && r.bars[i + 1][1] <= t) i++; const [bar, f, e] = r.bars[i], x = (R.bars.indexOf(bar) + clamp((t - f) / (e - f || 1), 0, 1)) / R.bars.length * 100;
@@ -109,11 +109,11 @@ async function load() {
 }
 let wish = null;
 function piece() {
-  const { cur } = Shape.state(), k = cur.id && globalThis.HAS_SCORE?.includes(cur.id) && ROSTER[cur.id] ? cur.id : null; box.hidden = !k; link.hidden = !k; if (k === id) return; stop(); job++; id = k; D = people = R = null; half = null; wish = null; full = false; more.hidden = true; $('psRows').replaceChildren(); $('psIdeas').replaceChildren(); sheet.innerHTML = ''; mark.hidden = bead.hidden = true; if (k && near) load();
+  const p = Shape.comparing().id, k = p && globalThis.HAS_SCORE?.includes(p) && ROSTER[p] ? p : null; box.hidden = !k; link.hidden = !k; if (k === id) return; stop(); job++; id = k; D = people = R = null; half = null; wish = null; full = false; more.hidden = true; $('psRows').replaceChildren(); $('psIdeas').replaceChildren(); sheet.innerHTML = ''; mark.hidden = bead.hidden = true; if (k && near) load();
 }
 // from the main score: take the line that is showing there
-const link = document.createElement('button'); link.type = 'button'; link.textContent = 'Compare This Line'; $('score').querySelector('.cap').insertBefore(link, $('score').querySelector('.cap a'));
-link.onclick = async e => { e.stopPropagation(); if (!id) return; const p = Shape.state().pos, n = Shape.barAt(p)?.n; near = true; box.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }); if (n == null) return; const d = await scoreBook.open(id).catch(() => null); if (!d) return; const k = d.bars.indexOf(n), was = D; if (!D) { D = d; index(); } const l = d.at?.[k]?.[0] ?? 0, w = [d.first[l], d.final[l]]; if (was && people) choose(w[0], w[1]); else { D = null; wish = w; load(); } };
+const link = document.createElement('button'); link.type = 'button'; link.textContent = 'Compare This Line'; $('cScore').querySelector('.cap').insertBefore(link, $('cScore').querySelector('.cap a'));
+link.onclick = async e => { e.stopPropagation(); if (!id) return; const n = Shape.comparing().bar; near = true; box.scrollIntoView({ behavior: still ? 'auto' : 'smooth' }); if (n == null) return; const d = await scoreBook.open(id).catch(() => null); if (!d) return; const k = d.bars.indexOf(n), was = D; if (!D) { D = d; index(); } const l = d.at?.[k]?.[0] ?? 0, w = [d.first[l], d.final[l]]; if (was && people) choose(w[0], w[1]); else { D = null; wish = w; load(); } };
 new IntersectionObserver(l => { near = l.at(-1).isIntersecting; if (near && id && !D) load(); }, { rootMargin: '500px' }).observe(box);
-Shape.watch(piece, () => { if (now && now.stage === 'on' && Shape.state().on) stop(); }); piece();
+Shape.passage = { follow: piece, stop }; piece();
 }

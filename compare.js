@@ -93,7 +93,7 @@ function labels() {
 }
 async function play(k) {
   if ((k === 'a' ? A : B)?.levels) return; // only the shape was saved
-  if (!R) return; const same = sound.on && side === k; sound.stop(); if (same) return;
+  if (!R) return; Shape.passage?.stop(); const same = sound.on && side === k; sound.stop(); if (same) return;
   side = k; if (pos >= range[1] - .1) pos = range[0];
   $(k === 'a' ? 'pA' : 'pB').textContent = 'Loading…';
   try { await sound.start(k === 'a' ? A : B, Math.max(0, k === 'a' ? pos : toB(pos))); } catch { $('cClock').textContent = 'Sound unavailable'; } labels();
@@ -190,7 +190,7 @@ const find = v => v.startsWith('mine') ? mine[+v.slice(4)] : v.startsWith('add-'
 async function piece(id, a, b) {
   const n = ++job; sound.stop(); say('Loading the performances…');
   try { await load(id); } catch { say('Couldn’t load the performances. Check your connection and choose the piece again.'); return; }
-  if (n !== job) return; const d = PIECE.find(p => p[0] === id); data = PERFORMANCES[id]; data.title ||= d[1]; $('cPiece').value = id; Shape.picked?.(id); options(a || d[2], b || d[3]); await compare();
+  if (n !== job) return; const d = PIECE.find(p => p[0] === id); data = PERFORMANCES[id]; data.title ||= d[1]; $('cPiece').value = id; Shape.picked?.(id); options(a || d[2], b || d[3]); await compare(); Shape.passage?.follow();
 }
 async function compare() {
   const n = ++job; sound.eject(); say('Lining up the two performances…'); await rest(); if (n !== job) return;
@@ -263,7 +263,9 @@ Shape.openCompare = q => {
   if (open) return; open = true; if (!gl) setup(); fit(); requestAnimationFrame(frame); if (!data) { const at = globalThis.Shape.soloId?.(); piece(PIECE.some(p => p[0] === at) ? at : 'la-campanella'); } };
 const hot = globalThis.claude?.hot; hot?.snapshot?.(() => ({ form: { aUrl: $('aUrl').value, aWho: $('aWho').value, sPiece: $('sPiece').value, sBy: $('sBy').value, sWho: $('sWho').value }, p: $('cPiece').value, a: A?.id, b: B && !you(B) ? B.id : null }));
 hot?.ready?.(s => { if (open && s?.p && data !== globalThis.PERFORMANCES?.[s.p]) piece(s.p, s.a, s.b); });
-Shape.closeCompare = () => { open = false; sound.stop(); };
+Shape.closeCompare = () => { open = false; sound.stop(); Shape.passage?.stop(); };
+// for passage.js: the piece on show, and the bar being played
+Shape.comparing = () => ({ id: open && data ? $('cPiece').value : null, bar: R ? score.bar(pos)?.n : null });
 const watch = new ResizeObserver(fit); watch.observe($('duo'));
 if (/^#compare(\?|$)/.test(location.hash)) dispatchEvent(new Event('hashchange'));
 }
