@@ -504,7 +504,7 @@ $('toSolo').onclick = () => { history.replaceState(null, '', cur.id ? '#' + cur.
 globalThis.Shape = { roll, noVideo, watch: (piece, time) => watchers.push([piece, time]), state: () => ({ cur, pos, on: solo.on }), leap, perform, barAt: t => score.bar(t), hop: t => { if (solo.hop(t)) { pos = t; show(); shift(); dirty = true; } else leap(t); }, tune: (r, h) => { if (solo.live(r, h)) return; const was = solo.active; halt(); solo.tune(r, h); if (was) start(); }, thumb, kinds, soloId: () => cur.id, soloAdded: list => { added = list; if (String(cur.perf).startsWith('add-') && !added.some(p => p.id === cur.perf)) go(pieces.find(p => p.id === cur.id)); else whoList(); }, still, $, T, W, D, H, LO, HI, clamp, mmss, pitchName, decode, finish, surface, overall, oneCurve: curve, line, free, axes, aim, place, player, read, group, CAMS };
 addEventListener('hashchange', () => { const p = byHash(), q = address()[1]; if (p && (p.id !== cur.id || q.get('who') || q.get('t'))) visit(p, q); mode(); });
 pieces.forEach(card); const stageSize = new ResizeObserver(fit); stageSize.observe($('stage')); fit();
-cur = byHash() || pieces.find(p => p.id === 'funeral-march'); visit(cur, byHash() ? address()[1] : new URLSearchParams()); requestAnimationFrame(frame);
+cur = byHash() || pieces.find(p => p.id === 'ballade-1'); visit(cur, byHash() ? address()[1] : new URLSearchParams()); requestAnimationFrame(frame);
 // ---- finding a piece ----
 const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f’'.]/g, '').replace(/[^a-z0-9]+/gi, ' ').toLowerCase().trim();
 const count = {}; for (const p of pieces) { count[p.by] = (count[p.by] || 0) + 1; p.words = ' ' + plain(`${p.title} ${p.by} ${p.aka}`); p.folk = ROSTER[p.id].list.map(q => [' ' + plain(q[1]), q]); }
