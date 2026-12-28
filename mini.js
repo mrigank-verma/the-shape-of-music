@@ -12,7 +12,7 @@ const eye = new IntersectionObserver(l => { for (const e of l) seen[e.target.id]
 m1.onclick = () => { $(both() ? 'pA' : 'play').click(); sync(); }; m2.onclick = () => { $('pB').click(); sync(); };
 bar.oninput = () => press(both() ? 'cSeek' : 'seek', bar.value); bar.onpointerdown = () => { held = true; }; addEventListener('pointerup', () => { held = false; });
 // ---- links to a moment: #piece?who=performer&t=seconds and #compare?p=piece&a=performer&b=performer&t=seconds ----
-const web = /^https?:/.test(location.protocol) && !globalThis.claude; // inside claude.ai the page's own address can't be shared
+const web = /^https?:/.test(location.protocol);
 function link() {
   const q = new URLSearchParams(); let h;
   if (both()) { const c = Shape.compared(); if (!c) return null; h = 'compare'; for (const k in c) q.set(k, c[k]); }

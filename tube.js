@@ -1,5 +1,5 @@
 // The small YouTube player: plays an album recording's own video, with a clock the graph can follow.
-// Used on the public site, where sources.js gives a performance `tube: true` (claude.ai doesn't allow videos from other sites).
+// Used on the public site, where sources.js gives a performance `tube: true`.
 let tubeReady;
 const tubeScript = () => tubeReady ||= new Promise((ok, no) => {
   const s = document.createElement('script'), t = setTimeout(() => no(Error('YouTube did not load')), 12000), before = globalThis.onYouTubeIframeAPIReady;

@@ -261,8 +261,6 @@ Shape.compareStep = d => { if (R) jump(pos + d); };
 Shape.openCompare = q => {
   const ask = q?.get('p'), t = +q?.get('t'); if (ask && PIECE.some(p => p[0] === ask)) { if (!open) { open = true; if (!gl) setup(); fit(); requestAnimationFrame(frame); } piece(ask, q.get('a'), q.get('b')).then(() => { if (t > 0 && R && $('cPiece').value === ask) jump(t); }); return; }
   if (open) return; open = true; if (!gl) setup(); fit(); requestAnimationFrame(frame); if (!data) { const at = globalThis.Shape.soloId?.(); piece(PIECE.some(p => p[0] === at) ? at : 'la-campanella'); } };
-const hot = globalThis.claude?.hot; hot?.snapshot?.(() => ({ form: { aUrl: $('aUrl').value, aWho: $('aWho').value, sPiece: $('sPiece').value, sBy: $('sBy').value, sWho: $('sWho').value }, p: $('cPiece').value, a: A?.id, b: B && !you(B) ? B.id : null }));
-hot?.ready?.(s => { if (open && s?.p && data !== globalThis.PERFORMANCES?.[s.p]) piece(s.p, s.a, s.b); });
 Shape.closeCompare = () => { open = false; sound.stop(); Shape.passage?.stop(); };
 // for passage.js: the piece on show, and the bar being played
 Shape.comparing = () => ({ id: open && data ? $('cPiece').value : null, bar: R ? score.bar(pos)?.n : null });

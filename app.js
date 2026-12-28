@@ -268,10 +268,14 @@ function player(onStop, opts = {}) {
   async function tape(piece, pos, mine) {
     const want = pos + LEAD, open = async url => { el.src = url; el.preservesPitch = true; el.defaultPlaybackRate = el.playbackRate = pace; el.volume = pos > .3 ? 0 : 1; const ready = once('loadedmetadata', 20); el.play().catch(() => {}); await ready; if (mine !== turn || pos <= .3) return; const there = once('seeked', 8); el.currentTime = want; await there.catch(() => {}); };
     if (!el) { el = new Audio(); el.onpause = () => { if (!me.on || !real || !el.paused || el.ended) return; if (fresh && Date.now() - fresh < 1000) { fresh = 0; el.play().catch(() => me.stop()); } else me.stop(); }; } // paused from outside, such as a headset button; browsers also sometimes pause by themselves just after a jump: carry on once
-    await open(piece.blob || piece.real); if (mine !== turn) return false;
+    const whole = async () => { const r = await fetch(piece.real); if (!r.ok) throw Error('Recording not loaded'); piece.blob ||= URL.createObjectURL(await r.blob()); };
+    try { await open(piece.blob || piece.real); } catch (e) { // some browsers won't play from a server that can't send parts of a file
+      if (mine !== turn) return false; if (piece.blob) throw e;
+      await whole(); if (mine !== turn) return false; await open(piece.blob);
+    }
+    if (mine !== turn) return false;
     if (pos > .3 && Math.abs(el.currentTime - want) > 1.5) { // the server can't jump ahead: fetch the whole file first
-      const b = await (await fetch(piece.real)).blob(); if (mine !== turn) return false;
-      piece.blob = URL.createObjectURL(b); await open(piece.blob); if (mine !== turn) return false;
+      await whole(); if (mine !== turn) return false; await open(piece.blob); if (mine !== turn) return false;
     }
     el.volume = 1; await el.play(); return mine === turn;
   }
@@ -339,7 +343,7 @@ function player(onStop, opts = {}) {
     hop(t) {                                                    // jump without a gap, for loops
       if (!me.on || p.pcm) return false;
       if (onTube) { video.seek(t); return true; }
-      if (real) { fresh = Date.now(); el.currentTime = t + LEAD; return true; }
+      if (real) { const s = el.seekable; if (!s.length || s.end(s.length - 1) < t + LEAD) return false; fresh = Date.now(); el.currentTime = t + LEAD; return true; }
       const b = bus; b.gain.setTargetAtTime(0, ac.currentTime, .03); setTimeout(() => b.disconnect(), 250); bus = ac.createGain(); bus.connect(Piano.output(ac));
       t0 = ac.currentTime + .03; p0 = t; next = p.notes.findIndex(n => n.t >= t - .02); if (next < 0) next = p.notes.length; pump(); return true;
     }
